@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Fatigue & Cognitive Fit-to-Work Test Pro (High Accuracy)</title>
+  <title>Fatigue & Cognitive Fit-to-Work Test Pro</title>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --surface: #0f172a;
+      --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --primary: #3b82f6;
@@ -20,31 +22,79 @@
     body {
       margin: 0; background: var(--bg); color: var(--text);
       display: flex; flex-direction: column; align-items: center;
-      min-height: 100vh; padding: 14px;
+      min-height: 100vh; padding: 12px;
       transition: background-color 0.3s ease;
     }
 
-    /* Screen Flash Helper untuk pencahayaan rendah */
     body.low-light-boost {
       background: #e2e8f0;
       color: #0f172a;
     }
 
-    h1 { font-size: 1.25rem; margin: 0 0 4px; text-align: center; }
-    p.subtitle { font-size: 0.84rem; color: var(--muted); margin: 0 0 12px; text-align: center; max-width: 640px; line-height: 1.4; }
+    h1 { font-size: 1.2rem; margin: 0 0 4px; text-align: center; }
+    p.subtitle { font-size: 0.82rem; color: var(--muted); margin: 0 0 12px; text-align: center; max-width: 680px; line-height: 1.35; }
     body.low-light-boost p.subtitle { color: #334155; }
 
     .container {
-      width: 100%; max-width: 720px; background: var(--card); color: var(--text);
+      width: 100%; max-width: 760px; background: var(--card); color: var(--text);
       border-radius: 16px; padding: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
     }
 
+    /* Navigasi Tab */
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--surface); padding: 5px; border-radius: 12px;
+      margin-bottom: 14px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: none;
+      padding: 10px 8px; border-radius: 8px; font-size: 0.82rem;
+      font-weight: 700; cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--primary); color: #fff;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Selector Pasien Aktif */
+    .patient-bar {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .patient-bar-row {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    }
+    select, input {
+      background: var(--card); color: var(--text); border: 1px solid #475569;
+      border-radius: 8px; padding: 9px 11px; font-size: 0.88rem; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--primary); }
+    #activePatientSelect { flex: 1; min-width: 200px; font-weight: 600; }
+
+    .btn-inline {
+      background: #334155; color: #f8fafc; border: 1px solid #475569;
+      padding: 9px 12px; border-radius: 8px; font-size: 0.8rem;
+      font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-inline.primary { background: var(--primary); border-color: var(--primary); }
+    .btn-inline.success { background: var(--success); border-color: var(--success); color: #022c22; }
+    .btn-inline.danger { background: rgba(239,68,68,0.2); border-color: var(--danger); color: #fca5a5; }
+
+    .patient-meta {
+      font-size: 0.76rem; color: var(--muted); display: flex;
+      justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    }
+
+    /* Kamera & Stage */
     .stage {
       position: relative; width: 100%; aspect-ratio: 4 / 3;
       background: #020617; border-radius: 12px; overflow: hidden;
-      border: 2px solid #334155; user-select: none; touch-action: manipulation;
+      border: 2px solid var(--border); user-select: none; touch-action: manipulation;
     }
-
     video, canvas {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       object-fit: cover; transform: scaleX(-1);
@@ -55,22 +105,20 @@
       display: flex; justify-content: space-between; align-items: center;
       z-index: 10; pointer-events: none; gap: 6px; flex-wrap: wrap;
     }
-
     .badge {
       background: rgba(15, 23, 42, 0.86); padding: 5px 10px;
-      border-radius: 20px; font-size: 0.74rem; font-weight: 600;
-      border: 1px solid #334155; backdrop-filter: blur(4px);
+      border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+      border: 1px solid var(--border); backdrop-filter: blur(4px);
     }
 
     .hud-warning {
       position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
       background: rgba(239, 68, 68, 0.92); color: #fff;
-      padding: 6px 14px; border-radius: 20px; font-size: 0.78rem;
+      padding: 6px 14px; border-radius: 20px; font-size: 0.76rem;
       font-weight: 700; z-index: 12; display: none; text-align: center;
       white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
 
-    /* Titik Kalibrasi Tengah */
     #calibCenterDot {
       position: absolute; top: 50%; left: 50%; width: 28px; height: 28px;
       border-radius: 50%; background: var(--warning); border: 4px solid #fff;
@@ -78,7 +126,6 @@
       box-shadow: 0 0 25px rgba(245, 158, 11, 1);
     }
 
-    /* Bola Target Bergerak & Stimulus */
     #movingTarget {
       position: absolute; width: 48px; height: 48px; border-radius: 50%;
       background: var(--primary); border: 4px solid #fff;
@@ -88,7 +135,6 @@
       cursor: pointer;
       transition: background-color 0.08s ease, transform 0.08s ease;
     }
-
     #movingTarget.stimulus-green {
       background: var(--success);
       box-shadow: 0 0 32px rgba(16, 185, 129, 1);
@@ -98,12 +144,6 @@
     .toolbar {
       display: flex; justify-content: space-between; align-items: center;
       margin-top: 10px; gap: 8px; flex-wrap: wrap;
-    }
-
-    .small-btn {
-      background: #334155; color: #e2e8f0; border: 1px solid #475569;
-      padding: 7px 12px; border-radius: 8px; font-size: 0.76rem;
-      font-weight: 600; cursor: pointer; width: auto;
     }
 
     .controls {
@@ -126,13 +166,14 @@
     }
     #reactBtn.ready { background: var(--success); border-color: #a7f3d0; }
 
+    /* Hasil Tes */
     #resultPanel {
       display: none; margin-top: 14px; padding: 14px;
-      border-radius: 12px; background: #0f172a; border: 1px solid #334155;
+      border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
     }
     .status-banner {
-      font-size: 1.25rem; font-weight: 800; text-align: center;
-      padding: 10px; border-radius: 8px; margin-bottom: 10px;
+      font-size: 1.2rem; font-weight: 800; text-align: center;
+      padding: 10px; border-radius: 8px; margin-bottom: 8px;
     }
     .status-FIT { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
     .status-WARNING { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
@@ -145,61 +186,178 @@
       background: var(--card); padding: 10px; border-radius: 8px;
     }
     .metric-label { font-size: 0.72rem; color: var(--muted); }
-    .metric-val { font-size: 0.98rem; font-weight: 700; margin-top: 3px; }
+    .metric-val { font-size: 0.96rem; font-weight: 700; margin-top: 3px; }
+
+    /* Form & Tabel Daftar Pasien */
+    .form-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 14px;
+    }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px;
+    }
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .table-wrap {
+      overflow-x: auto; border-radius: 10px; border: 1px solid var(--border);
+    }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 0.8rem; text-align: left;
+    }
+    th, td {
+      padding: 10px 8px; border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface); color: var(--muted); font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .pill {
+      display: inline-block; padding: 3px 8px; border-radius: 12px;
+      font-size: 0.72rem; font-weight: 800;
+    }
+    .pill-FIT { background: rgba(16,185,129,0.2); color: #34d399; }
+    .pill-WARNING { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .pill-UNFIT { background: rgba(239,68,68,0.2); color: #f87171; }
   </style>
 </head>
 <body>
 
   <h1>Fatigue & Vigilance Test Pro</h1>
-  <p class="subtitle">1) Tatap titik kuning 2 detik untuk kalibrasi. 2) Ikuti bola biru selama 10 detik dan segera tekan tombol saat bola berubah <b>HIJAU</b>.</p>
+  <p class="subtitle">Sistem Pemeriksaan Kelelahan Mata & Kognitif Berbasis AI dengan Manajemen Data Peserta</p>
 
   <div class="container">
-    <div class="stage" id="stage">
-      <video id="webcam" autoplay playsinline muted></video>
-      <canvas id="overlay"></canvas>
+    <!-- NAVIGASI TAB -->
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tabTest">🎥 Pemeriksaan</button>
+      <button type="button" class="tab-btn" data-tab="tabPatients">👥 Daftar Pasien (<span id="patientCountBadge">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="tabHistory">📋 Riwayat (<span id="historyCountBadge">0</span>)</button>
+    </div>
 
-      <div class="hud-top">
-        <div class="badge" id="eyeBadge">Mata: --</div>
-        <div class="badge" id="poseBadge">Kepala: Lurus</div>
-        <div class="badge" id="lightBadge">Cahaya: --</div>
-        <div class="badge" id="timerBadge">Siap</div>
+    <!-- TAB 1: PEMERIKSAAN -->
+    <div id="tabTest" class="tab-content active">
+      <!-- Bar Pilih Pasien -->
+      <div class="patient-bar">
+        <div class="patient-bar-row">
+          <select id="activePatientSelect">
+            <option value="">-- Pilih Nama Pasien / Peserta --</option>
+          </select>
+          <button type="button" class="btn-inline primary" id="quickAddPatientBtn">+ Pasien Baru</button>
+        </div>
+        <div class="patient-meta" id="activePatientMeta">
+          <span>Belum ada pasien dipilih. Pilih atau tambah pasien terlebih dahulu.</span>
+        </div>
       </div>
 
-      <div class="hud-warning" id="liveWarning">Posisikan wajah lurus ke kamera!</div>
-      <div id="calibCenterDot"></div>
-      <div id="movingTarget"></div>
+      <!-- Layar Kamera -->
+      <div class="stage" id="stage">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+
+        <div class="hud-top">
+          <div class="badge" id="eyeBadge">Mata: --</div>
+          <div class="badge" id="poseBadge">Kepala: Lurus</div>
+          <div class="badge" id="lightBadge">Cahaya: --</div>
+          <div class="badge" id="timerBadge">Siap</div>
+        </div>
+
+        <div class="hud-warning" id="liveWarning">Posisikan wajah lurus ke kamera!</div>
+        <div id="calibCenterDot"></div>
+        <div id="movingTarget"></div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="btn-inline" id="flashToggleBtn">💡 Screen Flash: OFF</button>
+        <span style="font-size:0.75rem; color:var(--muted);">Tatap titik kuning 2s → Ikuti bola biru 10s</span>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="main-btn" id="startBtn" disabled>Memuat Model AI 3D MediaPipe...</button>
+        <button type="button" class="main-btn" id="reactBtn">TEKAN SAAT BOLA HIJAU!</button>
+      </div>
+
+      <!-- Panel Hasil -->
+      <div id="resultPanel">
+        <div id="statusBanner" class="status-banner">STATUS</div>
+        <p id="statusReason" style="text-align:center; font-size:0.85rem; color:#cbd5e1; margin:0 0 12px;"></p>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">PERCLOS (Blendshape + EAR)</div>
+            <div class="metric-val" id="resPerclos">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Waktu Reaksi Kognitif</div>
+            <div class="metric-val" id="resReaction">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Durasi Tutup / Head Nod</div>
+            <div class="metric-val" id="resClosureNod">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Korelasi Fokus & Kedipan</div>
+            <div class="metric-val" id="resGazeBlink">-</div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="toolbar">
-      <button type="button" class="small-btn" id="flashToggleBtn">💡 Screen Flash: OFF</button>
-      <button type="button" class="small-btn" id="resetBaselineBtn">🔄 Reset Baseline Pribadi</button>
+    <!-- TAB 2: DAFTAR PASIEN -->
+    <div id="tabPatients" class="tab-content">
+      <div class="form-card">
+        <div style="font-weight:700; margin-bottom:8px; font-size:0.92rem;">Tambah Pasien / Peserta Baru</div>
+        <div class="form-grid">
+          <input type="text" id="inName" placeholder="Nama Lengkap *" />
+          <input type="text" id="inCode" placeholder="NIK / No. RM / ID Pegawai" />
+          <input type="text" id="inUnit" placeholder="Unit / Bagian / Jabatan" />
+          <input type="number" id="inAge" placeholder="Usia (Tahun)" min="1" max="120" />
+        </div>
+        <button type="button" class="btn-inline primary" style="width:100%; padding:11px;" id="savePatientBtn">Simpan Data Pasien</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+        <input type="text" id="searchPatientInput" placeholder="🔍 Cari nama atau ID pasien..." style="flex:1;" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama & ID</th>
+              <th>Unit / Usia</th>
+              <th>Baseline Pribadi</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="patientTableBody"></tbody>
+        </table>
+      </div>
     </div>
 
-    <div class="controls">
-      <button class="main-btn" id="startBtn" disabled>Memuat Model AI 3D MediaPipe...</button>
-      <button class="main-btn" id="reactBtn">TEKAN SAAT BOLA HIJAU!</button>
-    </div>
+    <!-- TAB 3: RIWAYAT PEMERIKSAAN -->
+    <div id="tabHistory" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="searchHistoryInput" placeholder="🔍 Filter nama / status..." style="flex:1; min-width:160px;" />
+        <button type="button" class="btn-inline success" id="exportCsvBtn">📥 Export Excel (CSV)</button>
+        <button type="button" class="btn-inline danger" id="clearHistoryBtn">🗑️ Hapus Semua</button>
+      </div>
 
-    <div id="resultPanel">
-      <div id="statusBanner" class="status-banner">STATUS</div>
-      <p id="statusReason" style="text-align:center; font-size:0.86rem; color:#cbd5e1; margin:0 0 12px;"></p>
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label">PERCLOS (Blendshape + EAR)</div>
-          <div class="metric-val" id="resPerclos">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Waktu Reaksi Kognitif</div>
-          <div class="metric-val" id="resReaction">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Durasi Tutup / Head Nod</div>
-          <div class="metric-val" id="resClosureNod">-</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">Korelasi Fokus & Kedipan</div>
-          <div class="metric-val" id="resGazeBlink">-</div>
-        </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Nama Pasien</th>
+              <th>Status</th>
+              <th>PERCLOS</th>
+              <th>Reaksi</th>
+              <th>Fokus</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -209,6 +367,251 @@
   <script type="module">
     import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
+    // ==========================================
+    // 1. MANAJEMEN DATA PASIEN & RIWAYAT (LOCALSTORAGE)
+    // ==========================================
+    const STORAGE_PATIENTS = "fatigue_patients_db_v1";
+    const STORAGE_HISTORY = "fatigue_history_db_v1";
+
+    let patients = JSON.parse(localStorage.getItem(STORAGE_PATIENTS) || "[]");
+    let historyLogs = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
+    let selectedPatientId = "";
+
+    function saveDB() {
+      localStorage.setItem(STORAGE_PATIENTS, JSON.stringify(patients));
+      localStorage.setItem(STORAGE_HISTORY, JSON.stringify(historyLogs));
+      updateBadges();
+    }
+
+    function updateBadges() {
+      document.getElementById("patientCountBadge").textContent = patients.length;
+      document.getElementById("historyCountBadge").textContent = historyLogs.length;
+    }
+
+    // Navigasi Tab
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("quickAddPatientBtn").addEventListener("click", () => {
+      document.querySelector('[data-tab="tabPatients"]').click();
+      document.getElementById("inName").focus();
+    });
+
+    // Tambah Pasien Baru
+    document.getElementById("savePatientBtn").addEventListener("click", () => {
+      const name = document.getElementById("inName").value.trim();
+      const code = document.getElementById("inCode").value.trim() || "-";
+      const unit = document.getElementById("inUnit").value.trim() || "-";
+      const age = document.getElementById("inAge").value.trim() || "-";
+
+      if (!name) {
+        alert("Nama lengkap pasien wajib diisi!");
+        return;
+      }
+
+      const newPatient = {
+        id: "P-" + Date.now(),
+        name,
+        code,
+        unit,
+        age,
+        baselineEar: null,
+        baselineRt: null,
+        createdAt: new Date().toLocaleDateString("id-ID")
+      };
+
+      patients.unshift(newPatient);
+      selectedPatientId = newPatient.id;
+      saveDB();
+
+      document.getElementById("inName").value = "";
+      document.getElementById("inCode").value = "";
+      document.getElementById("inUnit").value = "";
+      document.getElementById("inAge").value = "";
+
+      renderPatientDropdown();
+      renderPatientTable();
+      document.querySelector('[data-tab="tabTest"]').click();
+    });
+
+    function renderPatientDropdown() {
+      const select = document.getElementById("activePatientSelect");
+      select.innerHTML = `<option value="">-- Pilih Nama Pasien / Peserta (${patients.length}) --</option>`;
+      patients.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.name} (${p.code !== "-" ? p.code : p.unit})`;
+        if (p.id === selectedPatientId) opt.selected = true;
+        select.appendChild(opt);
+      });
+      updateActivePatientMeta();
+    }
+
+    document.getElementById("activePatientSelect").addEventListener("change", (e) => {
+      selectedPatientId = e.target.value;
+      updateActivePatientMeta();
+    });
+
+    function updateActivePatientMeta() {
+      const metaEl = document.getElementById("activePatientMeta");
+      const p = patients.find(item => item.id === selectedPatientId);
+      if (!p) {
+        metaEl.innerHTML = `<span>⚠️ Pilih pasien sebelum memulai tes agar baseline & hasil tersimpan ke profilnya.</span>`;
+        return;
+      }
+      const baseText = p.baselineEar
+        ? `EAR: ${p.baselineEar.toFixed(2)} | RT: ${Math.round(p.baselineRt)} ms`
+        : "Belum ada (akan terekam saat tes FIT pertama)";
+      metaEl.innerHTML = `
+        <span><b>ID:</b> ${p.code} | <b>Unit:</b> ${p.unit} | <b>Usia:</b> ${p.age}</span>
+        <span><b>Baseline Pribadi:</b> ${baseText}</span>
+      `;
+    }
+
+    function renderPatientTable(filter = "") {
+      const tbody = document.getElementById("patientTableBody");
+      const q = filter.toLowerCase();
+      const filtered = patients.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        p.code.toLowerCase().includes(q) ||
+        p.unit.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted);">Belum ada data pasien.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const baseStr = p.baselineEar
+          ? `EAR ${p.baselineEar.toFixed(2)}<br><small style="color:var(--muted)">RT ${Math.round(p.baselineRt)} ms</small>`
+          : `<small style="color:var(--muted)">Belum ada</small>`;
+        return `
+          <tr>
+            <td><b>${p.name}</b><br><small style="color:var(--muted)">ID: ${p.code}</small></td>
+            <td>${p.unit}<br><small style="color:var(--muted)">Usia: ${p.age}</small></td>
+            <td>${baseStr}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-inline primary" onclick="selectForTest('${p.id}')">Tes</button>
+              <button type="button" class="btn-inline" onclick="resetPatientBase('${p.id}')" title="Reset Baseline">Reset</button>
+              <button type="button" class="btn-inline danger" onclick="deletePatient('${p.id}')" title="Hapus">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.selectForTest = (id) => {
+      selectedPatientId = id;
+      renderPatientDropdown();
+      document.querySelector('[data-tab="tabTest"]').click();
+    };
+
+    window.resetPatientBase = (id) => {
+      const p = patients.find(item => item.id === id);
+      if (p && confirm(`Reset baseline pribadi milik ${p.name}?`)) {
+        p.baselineEar = null;
+        p.baselineRt = null;
+        saveDB();
+        renderPatientTable(document.getElementById("searchPatientInput").value);
+        updateActivePatientMeta();
+      }
+    };
+
+    window.deletePatient = (id) => {
+      const p = patients.find(item => item.id === id);
+      if (p && confirm(`Hapus data pasien ${p.name}?`)) {
+        patients = patients.filter(item => item.id !== id);
+        if (selectedPatientId === id) selectedPatientId = "";
+        saveDB();
+        renderPatientDropdown();
+        renderPatientTable(document.getElementById("searchPatientInput").value);
+      }
+    };
+
+    document.getElementById("searchPatientInput").addEventListener("input", (e) => {
+      renderPatientTable(e.target.value);
+    });
+
+    function renderHistoryTable(filter = "") {
+      const tbody = document.getElementById("historyTableBody");
+      const q = filter.toLowerCase();
+      const filtered = historyLogs.filter(h =>
+        h.patientName.toLowerCase().includes(q) ||
+        h.status.toLowerCase().includes(q) ||
+        h.patientCode.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada riwayat pemeriksaan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(h => `
+        <tr>
+          <td style="white-space:nowrap;">${h.timestamp}</td>
+          <td><b>${h.patientName}</b><br><small style="color:var(--muted)">${h.patientCode} • ${h.patientUnit}</small></td>
+          <td><span class="pill pill-${h.status}">${h.status}</span><br><small style="color:var(--muted)">Skor: ${h.score}</small></td>
+          <td>${h.perclos}%<br><small style="color:var(--muted)">Tutup: ${h.maxClosure}s</small></td>
+          <td>${h.avgRt === 9999 ? "Gagal" : h.avgRt + " ms"}</td>
+          <td>${h.gazeCorr}%<br><small style="color:var(--muted)">${h.blinks} kedip</small></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("searchHistoryInput").addEventListener("input", (e) => {
+      renderHistoryTable(e.target.value);
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      if (historyLogs.length > 0 && confirm("Hapus seluruh log riwayat pemeriksaan?")) {
+        historyLogs = [];
+        saveDB();
+        renderHistoryTable();
+      }
+    });
+
+    // Export CSV untuk Excel
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      if (historyLogs.length === 0) {
+        alert("Belum ada data riwayat untuk diekspor.");
+        return;
+      }
+      const headers = ["Waktu", "Nama Pasien", "ID/NIK", "Unit", "Status", "Skor Fatigue", "PERCLOS (%)", "Tutup Terlama (s)", "Waktu Reaksi (ms)", "Fokus Iris (%)", "Jumlah Kedipan", "Keterangan"];
+      const rows = historyLogs.map(h => [
+        `"${h.timestamp}"`,
+        `"${h.patientName}"`,
+        `"${h.patientCode}"`,
+        `"${h.patientUnit}"`,
+        `"${h.status}"`,
+        h.score,
+        h.perclos,
+        h.maxClosure,
+        h.avgRt === 9999 ? "Gagal" : h.avgRt,
+        h.gazeCorr,
+        h.blinks,
+        `"${h.reason}"`
+      ]);
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("
+");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Laporan_Fatigue_Test_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    // ==========================================
+    // 2. ENGINE AI MEDIAPIPE & LOGIKA FATIGUE TEST
+    // ==========================================
     const video = document.getElementById("webcam");
     const canvas = document.getElementById("overlay");
     const ctx = canvas.getContext("2d");
@@ -226,24 +629,20 @@
     const lightBadge = document.getElementById("lightBadge");
     const timerBadge = document.getElementById("timerBadge");
     const resultPanel = document.getElementById("resultPanel");
-
     const flashToggleBtn = document.getElementById("flashToggleBtn");
-    const resetBaselineBtn = document.getElementById("resetBaselineBtn");
 
     let faceLandmarker;
-    let phase = "IDLE"; // IDLE | CALIBRATING | TESTING
+    let phase = "IDLE";
     let phaseStartTime = 0;
 
     const CALIB_DURATION_MS = 2000;
     const TEST_DURATION_MS = 10000;
 
-    // Landmark Indices
     const LEFT_EYE = [33, 160, 158, 133, 153, 144];
     const RIGHT_EYE = [362, 385, 387, 263, 373, 380];
     const LEFT_IRIS = 468;
     const RIGHT_IRIS = 473;
 
-    // Data Kalibrasi & Tes
     let calibSamples = [];
     let activeBaseline = { ear: 0.28, pitch: 0 };
     let frameLogs = [];
@@ -254,39 +653,12 @@
     let triggeredStimuli = [false, false];
     let currentLuminance = 120;
 
-    // Toggle Screen Flash untuk ruangan redup
     flashToggleBtn.addEventListener("click", () => {
       document.body.classList.toggle("low-light-boost");
       const active = document.body.classList.contains("low-light-boost");
       flashToggleBtn.textContent = active ? "💡 Screen Flash: ON" : "💡 Screen Flash: OFF";
     });
 
-    // Reset Personal Baseline di localStorage
-    resetBaselineBtn.addEventListener("click", () => {
-      localStorage.removeItem("fatigue_personal_baseline_v2");
-      alert("Baseline pribadi telah direset. Tes berikutnya akan menyimpan baseline bugar baru.");
-    });
-
-    function getSavedBaseline() {
-      try {
-        const raw = localStorage.getItem("fatigue_personal_baseline_v2");
-        return raw ? JSON.parse(raw) : null;
-      } catch { return null; }
-    }
-
-    function savePersonalBaseline(ear, avgRt) {
-      const existing = getSavedBaseline();
-      if (!existing) {
-        localStorage.setItem("fatigue_personal_baseline_v2", JSON.stringify({ ear, rt: avgRt }));
-      } else {
-        // Update perlahan jika hasil saat ini lebih bugar
-        const bestEar = Math.max(existing.ear, ear * 0.98);
-        const bestRt = avgRt < 500 ? Math.min(existing.rt, avgRt) : existing.rt;
-        localStorage.setItem("fatigue_personal_baseline_v2", JSON.stringify({ ear: bestEar, rt: bestRt }));
-      }
-    }
-
-    // 1. Inisialisasi MediaPipe dengan Face Blendshapes 3D
     async function initMediaPipe() {
       try {
         const vision = await FilesetResolver.forVisionTasks(
@@ -324,7 +696,6 @@
       });
     }
 
-    // Cek kecerahan cahaya frame
     function checkLighting() {
       lumaCtx.drawImage(video, 0, 0, 32, 24);
       const data = lumaCtx.getImageData(0, 0, 32, 24).data;
@@ -352,7 +723,6 @@
       return (dist(p2, p6) + dist(p3, p5)) / (2.0 * dist(p1, p4));
     }
 
-    // Estimasi Sudut Kepala (Yaw & Pitch) dari landmark hidung, pipi, dahi, dagu
     function estimateHeadPose(lm) {
       const nose = lm[1];
       const leftCheek = lm[234];
@@ -362,30 +732,27 @@
 
       const faceWidth = Math.abs(rightCheek.x - leftCheek.x) + 1e-6;
       const midX = (leftCheek.x + rightCheek.x) / 2;
-      const yawRatio = (nose.x - midX) / faceWidth; // ~0 jika lurus, >0.14 jika menoleh
+      const yawRatio = (nose.x - midX) / faceWidth;
 
       const faceHeight = Math.abs(chin.y - forehead.y) + 1e-6;
       const midY = (forehead.y + chin.y) / 2;
-      const pitchRatio = (nose.y - midY) / faceHeight; // ~0.04 normal, >0.16 jika menunduk
+      const pitchRatio = (nose.y - midY) / faceHeight;
 
       return { yawRatio, pitchRatio };
     }
 
-    // Posisi Iris 2-Sumbu (X dan Y) dalam rongga mata
     function getIris2D(lm) {
       const lInner = lm[133], lOuter = lm[33], lTop = lm[159], lBot = lm[145], lIris = lm[LEFT_IRIS];
       const rInner = lm[362], rOuter = lm[263], rTop = lm[386], rBot = lm[374], rIris = lm[RIGHT_IRIS];
 
       const lx = (lIris.x - lOuter.x) / (lInner.x - lOuter.x + 1e-6);
       const rx = (rIris.x - rInner.x) / (rOuter.x - rInner.x + 1e-6);
-
       const ly = (lIris.y - lTop.y) / (lBot.y - lTop.y + 1e-6);
       const ry = (rIris.y - rTop.y) / (rBot.y - rTop.y + 1e-6);
 
       return { x: (lx + rx) / 2, y: (ly + ry) / 2 };
     }
 
-    // Ekstrak skor Blendshape eyeBlinkLeft & eyeBlinkRight
     function getBlendshapeBlink(blendshapes) {
       if (!blendshapes || blendshapes.length === 0) return 0;
       const cats = blendshapes[0].categories;
@@ -397,7 +764,6 @@
       return (left + right) / 2;
     }
 
-    // Korelasi Pearson (untuk mengecek apakah iris sungguh-sungguh mengikuti bola bergerak)
     function pearsonCorrelation(arrX, arrY) {
       const n = arrX.length;
       if (n < 10) return 0;
@@ -479,8 +845,13 @@
       }
     }
 
-    // Tombol Mulai -> Masuk Fase Kalibrasi 2 Detik
+    // Mulai Tes -> Validasi Pasien Terpilih
     startBtn.addEventListener("click", () => {
+      if (!selectedPatientId) {
+        alert("Silakan pilih nama pasien/peserta terlebih dahulu atau klik '+ Pasien Baru'.");
+        return;
+      }
+
       if (currentLuminance < 50) {
         document.body.classList.add("low-light-boost");
         flashToggleBtn.textContent = "💡 Screen Flash: ON (Auto)";
@@ -518,9 +889,10 @@
         const medianEar = sortedEar[Math.floor(sortedEar.length / 2)];
         const avgPitch = calibSamples.reduce((a, b) => a + b.pitch, 0) / calibSamples.length;
 
-        // Cek jika subjek sudah menyipit sejak awal dibandingkan baseline pribadi
-        const saved = getSavedBaseline();
-        const refEar = saved ? Math.max(medianEar, saved.ear) : medianEar;
+        const currentPatient = patients.find(p => p.id === selectedPatientId);
+        const refEar = (currentPatient && currentPatient.baselineEar)
+          ? Math.max(medianEar, currentPatient.baselineEar)
+          : medianEar;
 
         if (refEar < 0.19) {
           phase = "IDLE";
@@ -567,7 +939,7 @@
           if (phase === "TESTING" && !stimulusActive) reactBtn.textContent = "TEKAN SAAT BOLA HIJAU!";
         }, 650);
       } else {
-        reactionTimes.push(850); // Penalti salah pencet dini
+        reactionTimes.push(850);
       }
     }
 
@@ -596,7 +968,6 @@
         }
       });
 
-      // Deteksi Head Nodding (kepala terjatuh menunduk tajam dari baseline kalibrasi)
       const pitchDrop = pose.pitchRatio - activeBaseline.pitch;
       const isHeadNodding = pitchDrop > 0.13;
 
@@ -631,6 +1002,7 @@
         return;
       }
 
+      const currentPatient = patients.find(p => p.id === selectedPatientId);
       const earThreshold = Math.min(0.23, Math.max(0.16, activeBaseline.ear * 0.74));
 
       let closedFrames = 0;
@@ -645,11 +1017,8 @@
       for (let i = 0; i < frameLogs.length; i++) {
         const f = frameLogs[i];
 
-        // Fusion 60% Blendshape 3D + 40% EAR 2D untuk akurasi penutupan mata
         const earClosedScore = f.ear < earThreshold ? 1.0 : Math.max(0, (activeBaseline.ear - f.ear) / (activeBaseline.ear - earThreshold + 1e-6));
         const fusedClosure = 0.6 * f.blendBlink + 0.4 * Math.min(1, earClosedScore);
-
-        // Hanya hitung penutupan mata jika kepala tidak sedang menoleh ekstrem
         const isEyeClosed = fusedClosure >= 0.58 && !f.isHeadTilted;
 
         if (isEyeClosed) {
@@ -667,10 +1036,8 @@
 
         if (f.isHeadNodding) nodFrames++;
 
-        // Kumpulkan seri untuk korelasi fokus mata saat mata terbuka
         if (!isEyeClosed && !f.isHeadTilted) {
           targetXSeries.push(f.targetX);
-          // Karena video di-mirror, arah gerakan iris berlawanan tanda dengan targetX
           irisXSeries.push(-f.irisX);
         }
       }
@@ -679,7 +1046,6 @@
       const maxClosureSec = maxClosedDurationMs / 1000;
       const nodPercent = (nodFrames / frameLogs.length) * 100;
 
-      // Korelasi Pearson antara lintasan bola X dan gerakan iris X (0 - 100%)
       const rawCorr = pearsonCorrelation(targetXSeries, irisXSeries);
       const gazeCorrelationPct = Math.max(0, Math.min(100, Math.round(rawCorr * 100)));
 
@@ -687,38 +1053,36 @@
         ? reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length
         : 9999;
 
-      // Bandingkan dengan personal baseline jika ada
-      const savedBase = getSavedBaseline();
-      const rtSlowdownRatio = savedBase ? avgReaction / savedBase.rt : 1.0;
+      const rtSlowdownRatio = (currentPatient && currentPatient.baselineRt)
+        ? avgReaction / currentPatient.baselineRt
+        : 1.0;
 
-      // Sistem Skoring Akurasi Tinggi
       let status = "FIT";
       let reason = "Mata segar, pelacakan fokus akurat, postur stabil, dan waktu reaksi cepat.";
       let fatigueScore = 0;
 
       if (maxClosureSec >= 1.4) {
         status = "UNFIT";
+        fatigueScore = 90;
         reason = `Terdeteksi microsleep (mata tertutup terus-menerus ${maxClosureSec.toFixed(2)} detik).`;
       } else if (nodPercent > 25) {
         status = "UNFIT";
+        fatigueScore = 85;
         reason = "Terdeteksi kepala mengangguk jatuh (Head Nodding) indikasi kantuk berat.";
       } else if (reactionTimes.length === 0) {
         status = "UNFIT";
+        fatigueScore = 80;
         reason = "Gagal merespons stimulus tombol hijau sama sekali (Cognitive Lapse).";
       } else {
-        // 1. Bobot PERCLOS (Maks 35)
         if (perclos > 22) fatigueScore += 35;
         else if (perclos > 12) fatigueScore += 18;
 
-        // 2. Bobot Reaksi Kognitif & Degradasi dari Baseline (Maks 35)
         if (avgReaction > 580 || rtSlowdownRatio > 1.35) fatigueScore += 35;
         else if (avgReaction > 460 || rtSlowdownRatio > 1.20) fatigueScore += 18;
 
-        // 3. Bobot Smooth Pursuit / Korelasi Iris (Anti-Masking) (Maks 25)
         if (gazeCorrelationPct < 45) fatigueScore += 25;
         else if (gazeCorrelationPct < 65) fatigueScore += 12;
 
-        // 4. Anomali kedipan (melotot paksa = 0 kedipan, atau berat = >7 kedipan)
         if (blinkCount === 0 || blinkCount > 7) fatigueScore += 10;
 
         if (fatigueScore >= 50) {
@@ -727,15 +1091,51 @@
         } else if (fatigueScore >= 30) {
           status = "WARNING";
           reason = "Gejala kelelahan ringan / fokus mulai menurun. Disarankan istirahat 10-15 menit.";
-        } else {
-          // Simpan sebagai personal baseline jika kondisi dinyatakan FIT optimal
-          savePersonalBaseline(activeBaseline.ear, avgReaction);
+        } else if (currentPatient) {
+          // Simpan/update baseline khusus milik pasien ini
+          if (!currentPatient.baselineEar) {
+            currentPatient.baselineEar = activeBaseline.ear;
+            currentPatient.baselineRt = avgReaction;
+          } else {
+            currentPatient.baselineEar = Math.max(currentPatient.baselineEar, activeBaseline.ear * 0.98);
+            if (avgReaction < 500) {
+              currentPatient.baselineRt = Math.min(currentPatient.baselineRt, avgReaction);
+            }
+          }
         }
+      }
+
+      // Simpan ke Riwayat Pemeriksaan
+      if (currentPatient) {
+        const nowStr = new Date().toLocaleString("id-ID", {
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit"
+        });
+        historyLogs.unshift({
+          id: "H-" + Date.now(),
+          timestamp: nowStr,
+          patientId: currentPatient.id,
+          patientName: currentPatient.name,
+          patientCode: currentPatient.code,
+          patientUnit: currentPatient.unit,
+          status: status,
+          score: fatigueScore,
+          perclos: perclos.toFixed(1),
+          maxClosure: maxClosureSec.toFixed(2),
+          avgRt: avgReaction === 9999 ? 9999 : Math.round(avgReaction),
+          gazeCorr: gazeCorrelationPct,
+          blinks: blinkCount,
+          reason: reason
+        });
+        saveDB();
+        updateActivePatientMeta();
+        renderPatientTable(document.getElementById("searchPatientInput").value);
+        renderHistoryTable(document.getElementById("searchHistoryInput").value);
       }
 
       const banner = document.getElementById("statusBanner");
       banner.className = `status-banner status-${status}`;
-      banner.textContent = status === "WARNING" ? "WARNING (PENGAWASAN)" : status;
+      banner.textContent = `${status === "WARNING" ? "WARNING (PENGAWASAN)" : status} — ${currentPatient ? currentPatient.name : ""}`;
 
       document.getElementById("statusReason").textContent = reason;
       document.getElementById("resPerclos").textContent = `${perclos.toFixed(1)}% (Base EAR: ${activeBaseline.ear.toFixed(2)})`;
@@ -745,6 +1145,11 @@
       resultPanel.style.display = "block";
     }
 
+    // Inisialisasi Awal
+    updateBadges();
+    renderPatientDropdown();
+    renderPatientTable();
+    renderHistoryTable();
     initMediaPipe();
   </script>
 </body>
