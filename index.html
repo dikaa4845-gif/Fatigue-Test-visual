@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Fatigue & Cognitive Fit-to-Work Test Pro</title>
+  <title>Fatigue & Vigilance Test Pro v2</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -48,7 +48,7 @@
     .tab-btn {
       background: transparent; color: var(--muted); border: none;
       padding: 10px 8px; border-radius: 8px; font-size: 0.82rem;
-      font-weight: 700; cursor: pointer; transition: all 0.2s;
+      font-weight: 700; cursor: pointer; touch-action: manipulation;
     }
     .tab-btn.active {
       background: var(--primary); color: #fff;
@@ -76,7 +76,7 @@
     .btn-inline {
       background: #334155; color: #f8fafc; border: 1px solid #475569;
       padding: 9px 12px; border-radius: 8px; font-size: 0.8rem;
-      font-weight: 700; cursor: pointer; white-space: nowrap;
+      font-weight: 700; cursor: pointer; white-space: nowrap; touch-action: manipulation;
     }
     .btn-inline.primary { background: var(--primary); border-color: var(--primary); }
     .btn-inline.success { background: var(--success); border-color: var(--success); color: #022c22; }
@@ -105,7 +105,7 @@
     .badge {
       background: rgba(15, 23, 42, 0.86); padding: 5px 10px;
       border-radius: 20px; font-size: 0.72rem; font-weight: 600;
-      border: 1px solid var(--border); backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
     }
 
     .hud-warning {
@@ -113,7 +113,7 @@
       background: rgba(239, 68, 68, 0.92); color: #fff;
       padding: 6px 14px; border-radius: 20px; font-size: 0.76rem;
       font-weight: 700; z-index: 12; display: none; text-align: center;
-      white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      white-space: nowrap;
     }
 
     #calibCenterDot {
@@ -130,7 +130,6 @@
       transform: translate(-50%, -50%);
       top: 50%; left: 50%; z-index: 15; display: none;
       cursor: pointer;
-      transition: background-color 0.08s ease, transform 0.08s ease;
     }
     #movingTarget.stimulus-green {
       background: var(--success);
@@ -150,7 +149,6 @@
     button.main-btn {
       width: 100%; padding: 14px; border: none; border-radius: 10px;
       font-size: 1rem; font-weight: 700; cursor: pointer;
-      transition: opacity 0.2s, transform 0.08s;
       touch-action: manipulation;
     }
     button:active { transform: scale(0.98); }
@@ -208,7 +206,6 @@
       background: var(--surface); color: var(--muted); font-weight: 700;
       white-space: nowrap;
     }
-    tr:hover td { background: rgba(255,255,255,0.02); }
 
     .pill {
       display: inline-block; padding: 3px 8px; border-radius: 12px;
@@ -221,24 +218,24 @@
 </head>
 <body>
 
-  <h1>Fatigue & Vigilance Test Pro</h1>
-  <p class="subtitle">Sistem Pemeriksaan Kelelahan Mata & Kognitif Berbasis AI dengan Manajemen Data Peserta</p>
+  <h1>Fatigue & Vigilance Test Pro v2</h1>
+  <p class="subtitle">Sistem Pemeriksaan Kelelahan Mata & Kognitif Berbasis AI</p>
 
   <div class="container">
     <div class="tabs">
-      <button type="button" class="tab-btn active" data-tab="tabTest">🎥 Pemeriksaan</button>
-      <button type="button" class="tab-btn" data-tab="tabPatients">👥 Daftar Pasien (<span id="patientCountBadge">0</span>)</button>
-      <button type="button" class="tab-btn" data-tab="tabHistory">📋 Riwayat (<span id="historyCountBadge">0</span>)</button>
+      <button type="button" class="tab-btn active" onclick="switchTab('tabTest', this)">🎥 Pemeriksaan</button>
+      <button type="button" class="tab-btn" onclick="switchTab('tabPatients', this)">👥 Daftar Pasien (<span id="patientCountBadge">0</span>)</button>
+      <button type="button" class="tab-btn" onclick="switchTab('tabHistory', this)">📋 Riwayat (<span id="historyCountBadge">0</span>)</button>
     </div>
 
     <!-- TAB 1: PEMERIKSAAN -->
     <div id="tabTest" class="tab-content active">
       <div class="patient-bar">
         <div class="patient-bar-row">
-          <select id="activePatientSelect">
+          <select id="activePatientSelect" onchange="onPatientChange(this.value)">
             <option value="">-- Pilih Nama Pasien / Peserta --</option>
           </select>
-          <button type="button" class="btn-inline primary" id="quickAddPatientBtn">+ Pasien Baru</button>
+          <button type="button" class="btn-inline primary" onclick="openNewPatientForm()">+ Pasien Baru</button>
         </div>
         <div class="patient-meta" id="activePatientMeta">
           <span>Belum ada pasien dipilih. Pilih atau tambah pasien terlebih dahulu.</span>
@@ -262,12 +259,12 @@
       </div>
 
       <div class="toolbar">
-        <button type="button" class="btn-inline" id="flashToggleBtn">💡 Screen Flash: OFF</button>
-        <span id="modelSourceBadge" style="font-size:0.74rem; color:var(--muted);">Memuat AI...</span>
+        <button type="button" class="btn-inline" id="flashToggleBtn" onclick="toggleFlash()">💡 Screen Flash: OFF</button>
+        <span id="modelSourceBadge" style="font-size:0.74rem; color:#38bdf8;">UI Aktif • Menyiapkan AI...</span>
       </div>
 
       <div class="controls">
-        <button type="button" class="main-btn" id="startBtn" disabled>Memuat Model AI 3D MediaPipe...</button>
+        <button type="button" class="main-btn" id="startBtn" onclick="startTestFlow()" disabled>Menyiapkan Kamera & AI...</button>
         <button type="button" class="main-btn" id="reactBtn">TEKAN SAAT BOLA HIJAU!</button>
       </div>
 
@@ -305,11 +302,11 @@
           <input type="text" id="inUnit" placeholder="Unit / Bagian / Jabatan" />
           <input type="number" id="inAge" placeholder="Usia (Tahun)" min="1" max="120" />
         </div>
-        <button type="button" class="btn-inline primary" style="width:100%; padding:11px;" id="savePatientBtn">Simpan Data Pasien</button>
+        <button type="button" class="btn-inline primary" style="width:100%; padding:11px;" onclick="saveNewPatient()">Simpan Data Pasien</button>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
-        <input type="text" id="searchPatientInput" placeholder="🔍 Cari nama atau ID pasien..." style="flex:1;" />
+        <input type="text" id="searchPatientInput" oninput="renderPatientTable(this.value)" placeholder="🔍 Cari nama atau ID pasien..." style="flex:1;" />
       </div>
 
       <div class="table-wrap">
@@ -330,9 +327,9 @@
     <!-- TAB 3: RIWAYAT PEMERIKSAAN -->
     <div id="tabHistory" class="tab-content">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-        <input type="text" id="searchHistoryInput" placeholder="🔍 Filter nama / status..." style="flex:1; min-width:160px;" />
-        <button type="button" class="btn-inline success" id="exportCsvBtn">📥 Export Excel (CSV)</button>
-        <button type="button" class="btn-inline danger" id="clearHistoryBtn">🗑️ Hapus Semua</button>
+        <input type="text" id="searchHistoryInput" oninput="renderHistoryTable(this.value)" placeholder="🔍 Filter nama / status..." style="flex:1; min-width:160px;" />
+        <button type="button" class="btn-inline success" onclick="exportCsvData()">📥 Export Excel (CSV)</button>
+        <button type="button" class="btn-inline danger" onclick="clearAllHistory()">🗑️ Hapus Semua</button>
       </div>
 
       <div class="table-wrap">
@@ -355,6 +352,263 @@
 
   <canvas id="lumaCanvas" width="32" height="24" style="display:none;"></canvas>
 
+  <!-- 1. SCRIPT UI & DATABASE (LANGSUNG JALAN TANPA TUNGGU AI/INTERNET) -->
+  <script>
+    var STORAGE_PATIENTS = "fatigue_patients_db_v1";
+    var STORAGE_HISTORY = "fatigue_history_db_v1";
+
+    var patients = [];
+    var historyLogs = [];
+    try {
+      patients = JSON.parse(localStorage.getItem(STORAGE_PATIENTS) || "[]");
+      historyLogs = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
+    } catch (e) {}
+
+    var selectedPatientId = "";
+
+    function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_PATIENTS, JSON.stringify(patients));
+        localStorage.setItem(STORAGE_HISTORY, JSON.stringify(historyLogs));
+      } catch (e) {}
+      updateBadges();
+    }
+
+    function updateBadges() {
+      document.getElementById("patientCountBadge").textContent = patients.length;
+      document.getElementById("historyCountBadge").textContent = historyLogs.length;
+    }
+
+    function switchTab(tabId, btnEl) {
+      var btns = document.querySelectorAll(".tab-btn");
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove("active");
+      var contents = document.querySelectorAll(".tab-content");
+      for (var j = 0; j < contents.length; j++) contents[j].classList.remove("active");
+
+      if (btnEl) {
+        btnEl.classList.add("active");
+      } else {
+        var targetBtn = document.querySelector('[onclick*="' + tabId + '"]');
+        if (targetBtn) targetBtn.classList.add("active");
+      }
+      document.getElementById(tabId).classList.add("active");
+    }
+
+    function openNewPatientForm() {
+      switchTab("tabPatients");
+      document.getElementById("inName").focus();
+    }
+
+    function saveNewPatient() {
+      var name = document.getElementById("inName").value.trim();
+      var code = document.getElementById("inCode").value.trim() || "-";
+      var unit = document.getElementById("inUnit").value.trim() || "-";
+      var age = document.getElementById("inAge").value.trim() || "-";
+
+      if (!name) {
+        alert("Nama lengkap pasien wajib diisi!");
+        return;
+      }
+
+      var newPatient = {
+        id: "P-" + Date.now(),
+        name: name,
+        code: code,
+        unit: unit,
+        age: age,
+        baselineEar: null,
+        baselineRt: null,
+        createdAt: new Date().toLocaleDateString("id-ID")
+      };
+
+      patients.unshift(newPatient);
+      selectedPatientId = newPatient.id;
+      saveDB();
+
+      document.getElementById("inName").value = "";
+      document.getElementById("inCode").value = "";
+      document.getElementById("inUnit").value = "";
+      document.getElementById("inAge").value = "";
+
+      renderPatientDropdown();
+      renderPatientTable();
+      switchTab("tabTest");
+    }
+
+    function onPatientChange(val) {
+      selectedPatientId = val;
+      updateActivePatientMeta();
+    }
+
+    function renderPatientDropdown() {
+      var select = document.getElementById("activePatientSelect");
+      select.innerHTML = '<option value="">-- Pilih Nama Pasien / Peserta (' + patients.length + ') --</option>';
+      for (var i = 0; i < patients.length; i++) {
+        var p = patients[i];
+        var opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name + " (" + (p.code !== "-" ? p.code : p.unit) + ")";
+        if (p.id === selectedPatientId) opt.selected = true;
+        select.appendChild(opt);
+      }
+      updateActivePatientMeta();
+    }
+
+    function updateActivePatientMeta() {
+      var metaEl = document.getElementById("activePatientMeta");
+      var p = patients.find(function(item) { return item.id === selectedPatientId; });
+      if (!p) {
+        metaEl.innerHTML = '<span>⚠️ Pilih pasien sebelum memulai tes agar baseline & hasil tersimpan ke profilnya.</span>';
+        return;
+      }
+      var baseText = p.baselineEar
+        ? 'EAR: ' + p.baselineEar.toFixed(2) + ' | RT: ' + Math.round(p.baselineRt) + ' ms'
+        : 'Belum ada (akan terekam saat tes FIT pertama)';
+      metaEl.innerHTML =
+        '<span><b>ID:</b> ' + p.code + ' | <b>Unit:</b> ' + p.unit + ' | <b>Usia:</b> ' + p.age + '</span>' +
+        '<span><b>Baseline Pribadi:</b> ' + baseText + '</span>';
+    }
+
+    function renderPatientTable(filter) {
+      var tbody = document.getElementById("patientTableBody");
+      var q = (filter || "").toLowerCase();
+      var filtered = patients.filter(function(p) {
+        return p.name.toLowerCase().indexOf(q) !== -1 ||
+               p.code.toLowerCase().indexOf(q) !== -1 ||
+               p.unit.toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--muted);">Belum ada data pasien.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function(p) {
+        var baseStr = p.baselineEar
+          ? 'EAR ' + p.baselineEar.toFixed(2) + '<br><small style="color:var(--muted)">RT ' + Math.round(p.baselineRt) + ' ms</small>'
+          : '<small style="color:var(--muted)">Belum ada</small>';
+        return '<tr>' +
+          '<td><b>' + p.name + '</b><br><small style="color:var(--muted)">ID: ' + p.code + '</small></td>' +
+          '<td>' + p.unit + '<br><small style="color:var(--muted)">Usia: ' + p.age + '</small></td>' +
+          '<td>' + baseStr + '</td>' +
+          '<td style="white-space:nowrap;">' +
+            '<button type="button" class="btn-inline primary" onclick="selectForTest(\'' + p.id + '\')">Tes</button> ' +
+            '<button type="button" class="btn-inline" onclick="resetPatientBase(\'' + p.id + '\')">Reset</button> ' +
+            '<button type="button" class="btn-inline danger" onclick="deletePatient(\'' + p.id + '\')">Hapus</button>' +
+          '</td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    function selectForTest(id) {
+      selectedPatientId = id;
+      renderPatientDropdown();
+      switchTab("tabTest");
+    }
+
+    function resetPatientBase(id) {
+      var p = patients.find(function(item) { return item.id === id; });
+      if (p && confirm("Reset baseline pribadi milik " + p.name + "?")) {
+        p.baselineEar = null;
+        p.baselineRt = null;
+        saveDB();
+        renderPatientTable(document.getElementById("searchPatientInput").value);
+        updateActivePatientMeta();
+      }
+    }
+
+    function deletePatient(id) {
+      var p = patients.find(function(item) { return item.id === id; });
+      if (p && confirm("Hapus data pasien " + p.name + "?")) {
+        patients = patients.filter(function(item) { return item.id !== id; });
+        if (selectedPatientId === id) selectedPatientId = "";
+        saveDB();
+        renderPatientDropdown();
+        renderPatientTable(document.getElementById("searchPatientInput").value);
+      }
+    }
+
+    function renderHistoryTable(filter) {
+      var tbody = document.getElementById("historyTableBody");
+      var q = (filter || "").toLowerCase();
+      var filtered = historyLogs.filter(function(h) {
+        return h.patientName.toLowerCase().indexOf(q) !== -1 ||
+               h.status.toLowerCase().indexOf(q) !== -1 ||
+               h.patientCode.toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada riwayat pemeriksaan.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function(h) {
+        return '<tr>' +
+          '<td style="white-space:nowrap;">' + h.timestamp + '</td>' +
+          '<td><b>' + h.patientName + '</b><br><small style="color:var(--muted)">' + h.patientCode + ' • ' + h.patientUnit + '</small></td>' +
+          '<td><span class="pill pill-' + h.status + '">' + h.status + '</span><br><small style="color:var(--muted)">Skor: ' + h.score + '</small></td>' +
+          '<td>' + h.perclos + '%<br><small style="color:var(--muted)">Tutup: ' + h.maxClosure + 's</small></td>' +
+          '<td>' + (h.avgRt === 9999 ? "Gagal" : h.avgRt + " ms") + '</td>' +
+          '<td>' + h.gazeCorr + '%<br><small style="color:var(--muted)">' + h.blinks + ' kedip</small></td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    function clearAllHistory() {
+      if (historyLogs.length > 0 && confirm("Hapus seluruh log riwayat pemeriksaan?")) {
+        historyLogs = [];
+        saveDB();
+        renderHistoryTable();
+      }
+    }
+
+    function exportCsvData() {
+      if (historyLogs.length === 0) {
+        alert("Belum ada data riwayat untuk diekspor.");
+        return;
+      }
+      var headers = ["Waktu", "Nama Pasien", "ID/NIK", "Unit", "Status", "Skor Fatigue", "PERCLOS (%)", "Tutup Terlama (s)", "Waktu Reaksi (ms)", "Fokus Iris (%)", "Jumlah Kedipan", "Keterangan"];
+      var rows = historyLogs.map(function(h) {
+        return [
+          '"' + h.timestamp + '"',
+          '"' + h.patientName + '"',
+          '"' + h.patientCode + '"',
+          '"' + h.patientUnit + '"',
+          '"' + h.status + '"',
+          h.score,
+          h.perclos,
+          h.maxClosure,
+          h.avgRt === 9999 ? "Gagal" : h.avgRt,
+          h.gazeCorr,
+          h.blinks,
+          '"' + h.reason + '"'
+        ].join(",");
+      });
+      var csvStr = headers.join(",") + "\n" + rows.join("\n");
+      var blob = new Blob([csvStr], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "Laporan_Fatigue_Test_" + new Date().toISOString().slice(0, 10) + ".csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function toggleFlash() {
+      document.body.classList.toggle("low-light-boost");
+      var active = document.body.classList.contains("low-light-boost");
+      document.getElementById("flashToggleBtn").textContent = active ? "💡 Screen Flash: ON" : "💡 Screen Flash: OFF";
+    }
+
+    updateBadges();
+    renderPatientDropdown();
+    renderPatientTable();
+    renderHistoryTable();
+  </script>
+
+  <!-- 2. SCRIPT KAMERA & ENGINE AI MEDIAPIPE -->
   <script type="module">
     async function loadMediaPipeEngine() {
       const localBundle = "./mediapipe/vision_bundle.mjs";
@@ -383,243 +637,6 @@
       };
     }
 
-    const STORAGE_PATIENTS = "fatigue_patients_db_v1";
-    const STORAGE_HISTORY = "fatigue_history_db_v1";
-
-    let patients = JSON.parse(localStorage.getItem(STORAGE_PATIENTS) || "[]");
-    let historyLogs = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "[]");
-    let selectedPatientId = "";
-
-    function saveDB() {
-      localStorage.setItem(STORAGE_PATIENTS, JSON.stringify(patients));
-      localStorage.setItem(STORAGE_HISTORY, JSON.stringify(historyLogs));
-      updateBadges();
-    }
-
-    function updateBadges() {
-      document.getElementById("patientCountBadge").textContent = patients.length;
-      document.getElementById("historyCountBadge").textContent = historyLogs.length;
-    }
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-      });
-    });
-
-    document.getElementById("quickAddPatientBtn").addEventListener("click", () => {
-      document.querySelector('[data-tab="tabPatients"]').click();
-      document.getElementById("inName").focus();
-    });
-
-    document.getElementById("savePatientBtn").addEventListener("click", () => {
-      const name = document.getElementById("inName").value.trim();
-      const code = document.getElementById("inCode").value.trim() || "-";
-      const unit = document.getElementById("inUnit").value.trim() || "-";
-      const age = document.getElementById("inAge").value.trim() || "-";
-
-      if (!name) {
-        alert("Nama lengkap pasien wajib diisi!");
-        return;
-      }
-
-      const newPatient = {
-        id: "P-" + Date.now(),
-        name,
-        code,
-        unit,
-        age,
-        baselineEar: null,
-        baselineRt: null,
-        createdAt: new Date().toLocaleDateString("id-ID")
-      };
-
-      patients.unshift(newPatient);
-      selectedPatientId = newPatient.id;
-      saveDB();
-
-      document.getElementById("inName").value = "";
-      document.getElementById("inCode").value = "";
-      document.getElementById("inUnit").value = "";
-      document.getElementById("inAge").value = "";
-
-      renderPatientDropdown();
-      renderPatientTable();
-      document.querySelector('[data-tab="tabTest"]').click();
-    });
-
-    function renderPatientDropdown() {
-      const select = document.getElementById("activePatientSelect");
-      select.innerHTML = `<option value="">-- Pilih Nama Pasien / Peserta (${patients.length}) --</option>`;
-      patients.forEach(p => {
-        const opt = document.createElement("option");
-        opt.value = p.id;
-        opt.textContent = `${p.name} (${p.code !== "-" ? p.code : p.unit})`;
-        if (p.id === selectedPatientId) opt.selected = true;
-        select.appendChild(opt);
-      });
-      updateActivePatientMeta();
-    }
-
-    document.getElementById("activePatientSelect").addEventListener("change", (e) => {
-      selectedPatientId = e.target.value;
-      updateActivePatientMeta();
-    });
-
-    function updateActivePatientMeta() {
-      const metaEl = document.getElementById("activePatientMeta");
-      const p = patients.find(item => item.id === selectedPatientId);
-      if (!p) {
-        metaEl.innerHTML = `<span>⚠️ Pilih pasien sebelum memulai tes agar baseline & hasil tersimpan ke profilnya.</span>`;
-        return;
-      }
-      const baseText = p.baselineEar
-        ? `EAR: ${p.baselineEar.toFixed(2)} | RT: ${Math.round(p.baselineRt)} ms`
-        : "Belum ada (akan terekam saat tes FIT pertama)";
-      metaEl.innerHTML = `
-        <span><b>ID:</b> ${p.code} | <b>Unit:</b> ${p.unit} | <b>Usia:</b> ${p.age}</span>
-        <span><b>Baseline Pribadi:</b> ${baseText}</span>
-      `;
-    }
-
-    function renderPatientTable(filter = "") {
-      const tbody = document.getElementById("patientTableBody");
-      const q = filter.toLowerCase();
-      const filtered = patients.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.code.toLowerCase().includes(q) ||
-        p.unit.toLowerCase().includes(q)
-      );
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted);">Belum ada data pasien.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(p => {
-        const baseStr = p.baselineEar
-          ? `EAR ${p.baselineEar.toFixed(2)}<br><small style="color:var(--muted)">RT ${Math.round(p.baselineRt)} ms</small>`
-          : `<small style="color:var(--muted)">Belum ada</small>`;
-        return `
-          <tr>
-            <td><b>${p.name}</b><br><small style="color:var(--muted)">ID: ${p.code}</small></td>
-            <td>${p.unit}<br><small style="color:var(--muted)">Usia: ${p.age}</small></td>
-            <td>${baseStr}</td>
-            <td style="white-space:nowrap;">
-              <button type="button" class="btn-inline primary" onclick="selectForTest('${p.id}')">Tes</button>
-              <button type="button" class="btn-inline" onclick="resetPatientBase('${p.id}')">Reset</button>
-              <button type="button" class="btn-inline danger" onclick="deletePatient('${p.id}')">Hapus</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    window.selectForTest = (id) => {
-      selectedPatientId = id;
-      renderPatientDropdown();
-      document.querySelector('[data-tab="tabTest"]').click();
-    };
-
-    window.resetPatientBase = (id) => {
-      const p = patients.find(item => item.id === id);
-      if (p && confirm(`Reset baseline pribadi milik ${p.name}?`)) {
-        p.baselineEar = null;
-        p.baselineRt = null;
-        saveDB();
-        renderPatientTable(document.getElementById("searchPatientInput").value);
-        updateActivePatientMeta();
-      }
-    };
-
-    window.deletePatient = (id) => {
-      const p = patients.find(item => item.id === id);
-      if (p && confirm(`Hapus data pasien ${p.name}?`)) {
-        patients = patients.filter(item => item.id !== id);
-        if (selectedPatientId === id) selectedPatientId = "";
-        saveDB();
-        renderPatientDropdown();
-        renderPatientTable(document.getElementById("searchPatientInput").value);
-      }
-    };
-
-    document.getElementById("searchPatientInput").addEventListener("input", (e) => {
-      renderPatientTable(e.target.value);
-    });
-
-    function renderHistoryTable(filter = "") {
-      const tbody = document.getElementById("historyTableBody");
-      const q = filter.toLowerCase();
-      const filtered = historyLogs.filter(h =>
-        h.patientName.toLowerCase().includes(q) ||
-        h.status.toLowerCase().includes(q) ||
-        h.patientCode.toLowerCase().includes(q)
-      );
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">Belum ada riwayat pemeriksaan.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(h => `
-        <tr>
-          <td style="white-space:nowrap;">${h.timestamp}</td>
-          <td><b>${h.patientName}</b><br><small style="color:var(--muted)">${h.patientCode} • ${h.patientUnit}</small></td>
-          <td><span class="pill pill-${h.status}">${h.status}</span><br><small style="color:var(--muted)">Skor: ${h.score}</small></td>
-          <td>${h.perclos}%<br><small style="color:var(--muted)">Tutup: ${h.maxClosure}s</small></td>
-          <td>${h.avgRt === 9999 ? "Gagal" : h.avgRt + " ms"}</td>
-          <td>${h.gazeCorr}%<br><small style="color:var(--muted)">${h.blinks} kedip</small></td>
-        </tr>
-      `).join("");
-    }
-
-    document.getElementById("searchHistoryInput").addEventListener("input", (e) => {
-      renderHistoryTable(e.target.value);
-    });
-
-    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-      if (historyLogs.length > 0 && confirm("Hapus seluruh log riwayat pemeriksaan?")) {
-        historyLogs = [];
-        saveDB();
-        renderHistoryTable();
-      }
-    });
-
-    document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      if (historyLogs.length === 0) {
-        alert("Belum ada data riwayat untuk diekspor.");
-        return;
-      }
-      const headers = ["Waktu", "Nama Pasien", "ID/NIK", "Unit", "Status", "Skor Fatigue", "PERCLOS (%)", "Tutup Terlama (s)", "Waktu Reaksi (ms)", "Fokus Iris (%)", "Jumlah Kedipan", "Keterangan"];
-      const rows = historyLogs.map(h => [
-        `"${h.timestamp}"`,
-        `"${h.patientName}"`,
-        `"${h.patientCode}"`,
-        `"${h.patientUnit}"`,
-        `"${h.status}"`,
-        h.score,
-        h.perclos,
-        h.maxClosure,
-        h.avgRt === 9999 ? "Gagal" : h.avgRt,
-        h.gazeCorr,
-        h.blinks,
-        `"${h.reason}"`
-      ]);
-      const csvStr = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
-      const blob = new Blob([csvStr], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `Laporan_Fatigue_Test_${new Date().toISOString().slice(0,10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    });
-
     const video = document.getElementById("webcam");
     const canvas = document.getElementById("overlay");
     const ctx = canvas.getContext("2d");
@@ -637,7 +654,6 @@
     const lightBadge = document.getElementById("lightBadge");
     const timerBadge = document.getElementById("timerBadge");
     const resultPanel = document.getElementById("resultPanel");
-    const flashToggleBtn = document.getElementById("flashToggleBtn");
 
     let faceLandmarker;
     let phase = "IDLE";
@@ -661,14 +677,9 @@
     let triggeredStimuli = [false, false];
     let currentLuminance = 120;
 
-    flashToggleBtn.addEventListener("click", () => {
-      document.body.classList.toggle("low-light-boost");
-      const active = document.body.classList.contains("low-light-boost");
-      flashToggleBtn.textContent = active ? "💡 Screen Flash: ON" : "💡 Screen Flash: OFF";
-    });
-
     async function initMediaPipe() {
       try {
+        document.getElementById("modelSourceBadge").textContent = "Memuat AI MediaPipe...";
         const engine = await loadMediaPipeEngine();
         document.getElementById("modelSourceBadge").textContent = engine.sourceLabel;
 
@@ -686,7 +697,8 @@
         startBtn.disabled = false;
         startBtn.textContent = "MULAI KALIBRASI & TES (12 DETIK)";
       } catch (err) {
-        startBtn.textContent = "Gagal Memuat Kamera / AI: " + err.message;
+        document.getElementById("modelSourceBadge").textContent = "⚠️ Error AI: " + err.message;
+        startBtn.textContent = "Gagal Memuat Kamera / AI";
       }
     }
 
@@ -854,15 +866,15 @@
       }
     }
 
-    startBtn.addEventListener("click", () => {
-      if (!selectedPatientId) {
+    window.startTestFlow = function() {
+      if (!window.selectedPatientId) {
         alert("Silakan pilih nama pasien/peserta terlebih dahulu atau klik '+ Pasien Baru'.");
         return;
       }
 
       if (currentLuminance < 50) {
         document.body.classList.add("low-light-boost");
-        flashToggleBtn.textContent = "💡 Screen Flash: ON (Auto)";
+        document.getElementById("flashToggleBtn").textContent = "💡 Screen Flash: ON (Auto)";
       }
 
       phase = "CALIBRATING";
@@ -873,7 +885,7 @@
       calibCenterDot.style.display = "block";
       movingTarget.style.display = "none";
       reactBtn.style.display = "none";
-    });
+    };
 
     function handleCalibration(now, ear, blendBlink, pose, isHeadTilted) {
       const elapsed = now - phaseStartTime;
@@ -897,7 +909,7 @@
         const medianEar = sortedEar[Math.floor(sortedEar.length / 2)];
         const avgPitch = calibSamples.reduce((a, b) => a + b.pitch, 0) / calibSamples.length;
 
-        const currentPatient = patients.find(p => p.id === selectedPatientId);
+        const currentPatient = window.patients.find(p => p.id === window.selectedPatientId);
         const refEar = (currentPatient && currentPatient.baselineEar)
           ? Math.max(medianEar, currentPatient.baselineEar)
           : medianEar;
@@ -1010,7 +1022,7 @@
         return;
       }
 
-      const currentPatient = patients.find(p => p.id === selectedPatientId);
+      const currentPatient = window.patients.find(p => p.id === window.selectedPatientId);
       const earThreshold = Math.min(0.23, Math.max(0.16, activeBaseline.ear * 0.74));
 
       let closedFrames = 0;
@@ -1117,7 +1129,7 @@
           day: "2-digit", month: "2-digit", year: "numeric",
           hour: "2-digit", minute: "2-digit"
         });
-        historyLogs.unshift({
+        window.historyLogs.unshift({
           id: "H-" + Date.now(),
           timestamp: nowStr,
           patientId: currentPatient.id,
@@ -1133,10 +1145,10 @@
           blinks: blinkCount,
           reason: reason
         });
-        saveDB();
-        updateActivePatientMeta();
-        renderPatientTable(document.getElementById("searchPatientInput").value);
-        renderHistoryTable(document.getElementById("searchHistoryInput").value);
+        window.saveDB();
+        window.updateActivePatientMeta();
+        window.renderPatientTable(document.getElementById("searchPatientInput").value);
+        window.renderHistoryTable(document.getElementById("searchHistoryInput").value);
       }
 
       const banner = document.getElementById("statusBanner");
@@ -1151,10 +1163,6 @@
       resultPanel.style.display = "block";
     }
 
-    updateBadges();
-    renderPatientDropdown();
-    renderPatientTable();
-    renderHistoryTable();
     initMediaPipe();
   </script>
 </body>
