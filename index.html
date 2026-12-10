@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Fatigue & Cognitive Fit-to-Work Test (10s)</title>
+  <title>Fatigue & Cognitive Fit-to-Work Test Pro (High Accuracy)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -21,13 +21,21 @@
       margin: 0; background: var(--bg); color: var(--text);
       display: flex; flex-direction: column; align-items: center;
       min-height: 100vh; padding: 14px;
+      transition: background-color 0.3s ease;
+    }
+
+    /* Screen Flash Helper untuk pencahayaan rendah */
+    body.low-light-boost {
+      background: #e2e8f0;
+      color: #0f172a;
     }
 
     h1 { font-size: 1.25rem; margin: 0 0 4px; text-align: center; }
-    p.subtitle { font-size: 0.85rem; color: var(--muted); margin: 0 0 14px; text-align: center; max-width: 600px; line-height: 1.4; }
+    p.subtitle { font-size: 0.84rem; color: var(--muted); margin: 0 0 12px; text-align: center; max-width: 640px; line-height: 1.4; }
+    body.low-light-boost p.subtitle { color: #334155; }
 
     .container {
-      width: 100%; max-width: 720px; background: var(--card);
+      width: 100%; max-width: 720px; background: var(--card); color: var(--text);
       border-radius: 16px; padding: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
     }
 
@@ -45,15 +53,32 @@
     .hud-top {
       position: absolute; top: 10px; left: 10px; right: 10px;
       display: flex; justify-content: space-between; align-items: center;
-      z-index: 10; pointer-events: none; gap: 8px;
+      z-index: 10; pointer-events: none; gap: 6px; flex-wrap: wrap;
     }
 
     .badge {
-      background: rgba(15, 23, 42, 0.85); padding: 6px 12px;
-      border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+      background: rgba(15, 23, 42, 0.86); padding: 5px 10px;
+      border-radius: 20px; font-size: 0.74rem; font-weight: 600;
       border: 1px solid #334155; backdrop-filter: blur(4px);
     }
 
+    .hud-warning {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(239, 68, 68, 0.92); color: #fff;
+      padding: 6px 14px; border-radius: 20px; font-size: 0.78rem;
+      font-weight: 700; z-index: 12; display: none; text-align: center;
+      white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    /* Titik Kalibrasi Tengah */
+    #calibCenterDot {
+      position: absolute; top: 50%; left: 50%; width: 28px; height: 28px;
+      border-radius: 50%; background: var(--warning); border: 4px solid #fff;
+      transform: translate(-50%, -50%); z-index: 14; display: none;
+      box-shadow: 0 0 25px rgba(245, 158, 11, 1);
+    }
+
+    /* Bola Target Bergerak & Stimulus */
     #movingTarget {
       position: absolute; width: 48px; height: 48px; border-radius: 50%;
       background: var(--primary); border: 4px solid #fff;
@@ -70,11 +95,22 @@
       transform: translate(-50%, -50%) scale(1.28);
     }
 
-    .controls {
-      margin-top: 14px; display: flex; flex-direction: column; gap: 10px;
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; gap: 8px; flex-wrap: wrap;
     }
 
-    button {
+    .small-btn {
+      background: #334155; color: #e2e8f0; border: 1px solid #475569;
+      padding: 7px 12px; border-radius: 8px; font-size: 0.76rem;
+      font-weight: 600; cursor: pointer; width: auto;
+    }
+
+    .controls {
+      margin-top: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+
+    button.main-btn {
       width: 100%; padding: 14px; border: none; border-radius: 10px;
       font-size: 1rem; font-weight: 700; cursor: pointer;
       transition: opacity 0.2s, transform 0.08s;
@@ -109,13 +145,13 @@
       background: var(--card); padding: 10px; border-radius: 8px;
     }
     .metric-label { font-size: 0.72rem; color: var(--muted); }
-    .metric-val { font-size: 1.02rem; font-weight: 700; margin-top: 3px; }
+    .metric-val { font-size: 0.98rem; font-weight: 700; margin-top: 3px; }
   </style>
 </head>
 <body>
 
-  <h1>Fatigue & Vigilance Test (10 Detik)</h1>
-  <p class="subtitle">Ikuti bola biru dengan pandangan mata Anda. Segera tekan tombol <b>TANGKAP / KLIK</b> begitu bola berubah menjadi <b>HIJAU</b>!</p>
+  <h1>Fatigue & Vigilance Test Pro</h1>
+  <p class="subtitle">1) Tatap titik kuning 2 detik untuk kalibrasi. 2) Ikuti bola biru selama 10 detik dan segera tekan tombol saat bola berubah <b>HIJAU</b>.</p>
 
   <div class="container">
     <div class="stage" id="stage">
@@ -123,41 +159,52 @@
       <canvas id="overlay"></canvas>
 
       <div class="hud-top">
-        <div class="badge" id="earBadge">EAR: --</div>
-        <div class="badge" id="timerBadge">Sisa Waktu: 10.0s</div>
+        <div class="badge" id="eyeBadge">Mata: --</div>
+        <div class="badge" id="poseBadge">Kepala: Lurus</div>
+        <div class="badge" id="lightBadge">Cahaya: --</div>
+        <div class="badge" id="timerBadge">Siap</div>
       </div>
 
+      <div class="hud-warning" id="liveWarning">Posisikan wajah lurus ke kamera!</div>
+      <div id="calibCenterDot"></div>
       <div id="movingTarget"></div>
     </div>
 
+    <div class="toolbar">
+      <button type="button" class="small-btn" id="flashToggleBtn">💡 Screen Flash: OFF</button>
+      <button type="button" class="small-btn" id="resetBaselineBtn">🔄 Reset Baseline Pribadi</button>
+    </div>
+
     <div class="controls">
-      <button id="startBtn" disabled>Memuat Model AI MediaPipe...</button>
-      <button id="reactBtn">TEKAN SAAT BOLA HIJAU!</button>
+      <button class="main-btn" id="startBtn" disabled>Memuat Model AI 3D MediaPipe...</button>
+      <button class="main-btn" id="reactBtn">TEKAN SAAT BOLA HIJAU!</button>
     </div>
 
     <div id="resultPanel">
       <div id="statusBanner" class="status-banner">STATUS</div>
-      <p id="statusReason" style="text-align:center; font-size:0.88rem; color:#cbd5e1; margin:0 0 12px;"></p>
+      <p id="statusReason" style="text-align:center; font-size:0.86rem; color:#cbd5e1; margin:0 0 12px;"></p>
       <div class="metrics-grid">
         <div class="metric-box">
-          <div class="metric-label">PERCLOS (Mata Tertutup)</div>
+          <div class="metric-label">PERCLOS (Blendshape + EAR)</div>
           <div class="metric-val" id="resPerclos">-</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">Rata-rata Waktu Reaksi</div>
+          <div class="metric-label">Waktu Reaksi Kognitif</div>
           <div class="metric-val" id="resReaction">-</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">Durasi Tutup Terlama</div>
-          <div class="metric-val" id="resMaxClosure">-</div>
+          <div class="metric-label">Durasi Tutup / Head Nod</div>
+          <div class="metric-val" id="resClosureNod">-</div>
         </div>
         <div class="metric-box">
-          <div class="metric-label">Fokus Mata & Kedipan</div>
+          <div class="metric-label">Korelasi Fokus & Kedipan</div>
           <div class="metric-val" id="resGazeBlink">-</div>
         </div>
       </div>
     </div>
   </div>
+
+  <canvas id="lumaCanvas" width="32" height="24" style="display:none;"></canvas>
 
   <script type="module">
     import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
@@ -165,30 +212,81 @@
     const video = document.getElementById("webcam");
     const canvas = document.getElementById("overlay");
     const ctx = canvas.getContext("2d");
+    const lumaCanvas = document.getElementById("lumaCanvas");
+    const lumaCtx = lumaCanvas.getContext("2d", { willReadFrequently: true });
+
     const startBtn = document.getElementById("startBtn");
     const reactBtn = document.getElementById("reactBtn");
     const movingTarget = document.getElementById("movingTarget");
-    const earBadge = document.getElementById("earBadge");
+    const calibCenterDot = document.getElementById("calibCenterDot");
+    const liveWarning = document.getElementById("liveWarning");
+
+    const eyeBadge = document.getElementById("eyeBadge");
+    const poseBadge = document.getElementById("poseBadge");
+    const lightBadge = document.getElementById("lightBadge");
     const timerBadge = document.getElementById("timerBadge");
     const resultPanel = document.getElementById("resultPanel");
 
+    const flashToggleBtn = document.getElementById("flashToggleBtn");
+    const resetBaselineBtn = document.getElementById("resetBaselineBtn");
+
     let faceLandmarker;
-    let isTesting = false;
-    let testStartTime = 0;
+    let phase = "IDLE"; // IDLE | CALIBRATING | TESTING
+    let phaseStartTime = 0;
+
+    const CALIB_DURATION_MS = 2000;
     const TEST_DURATION_MS = 10000;
 
+    // Landmark Indices
     const LEFT_EYE = [33, 160, 158, 133, 153, 144];
     const RIGHT_EYE = [362, 385, 387, 263, 373, 380];
     const LEFT_IRIS = 468;
     const RIGHT_IRIS = 473;
 
+    // Data Kalibrasi & Tes
+    let calibSamples = [];
+    let activeBaseline = { ear: 0.28, pitch: 0 };
     let frameLogs = [];
     let reactionTimes = [];
     let stimulusActive = false;
     let stimulusShownAt = 0;
-    let stimulusSchedule = [3200, 7200];
+    let stimulusSchedule = [3000, 7200];
     let triggeredStimuli = [false, false];
+    let currentLuminance = 120;
 
+    // Toggle Screen Flash untuk ruangan redup
+    flashToggleBtn.addEventListener("click", () => {
+      document.body.classList.toggle("low-light-boost");
+      const active = document.body.classList.contains("low-light-boost");
+      flashToggleBtn.textContent = active ? "💡 Screen Flash: ON" : "💡 Screen Flash: OFF";
+    });
+
+    // Reset Personal Baseline di localStorage
+    resetBaselineBtn.addEventListener("click", () => {
+      localStorage.removeItem("fatigue_personal_baseline_v2");
+      alert("Baseline pribadi telah direset. Tes berikutnya akan menyimpan baseline bugar baru.");
+    });
+
+    function getSavedBaseline() {
+      try {
+        const raw = localStorage.getItem("fatigue_personal_baseline_v2");
+        return raw ? JSON.parse(raw) : null;
+      } catch { return null; }
+    }
+
+    function savePersonalBaseline(ear, avgRt) {
+      const existing = getSavedBaseline();
+      if (!existing) {
+        localStorage.setItem("fatigue_personal_baseline_v2", JSON.stringify({ ear, rt: avgRt }));
+      } else {
+        // Update perlahan jika hasil saat ini lebih bugar
+        const bestEar = Math.max(existing.ear, ear * 0.98);
+        const bestRt = avgRt < 500 ? Math.min(existing.rt, avgRt) : existing.rt;
+        localStorage.setItem("fatigue_personal_baseline_v2", JSON.stringify({ ear: bestEar, rt: bestRt }));
+      }
+    }
+
+    // 1. Inisialisasi MediaPipe dengan Face Blendshapes 3D
     async function initMediaPipe() {
       try {
         const vision = await FilesetResolver.forVisionTasks(
@@ -199,13 +297,13 @@
             modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
             delegate: "GPU"
           },
-          outputFaceBlendshapes: false,
+          outputFaceBlendshapes: true,
           runningMode: "VIDEO",
           numFaces: 1
         });
         await startCamera();
         startBtn.disabled = false;
-        startBtn.textContent = "MULAI TES FATIGUE (10 DETIK)";
+        startBtn.textContent = "MULAI KALIBRASI & TES (12 DETIK)";
       } catch (err) {
         startBtn.textContent = "Gagal Memuat Kamera / AI: " + err.message;
       }
@@ -226,6 +324,24 @@
       });
     }
 
+    // Cek kecerahan cahaya frame
+    function checkLighting() {
+      lumaCtx.drawImage(video, 0, 0, 32, 24);
+      const data = lumaCtx.getImageData(0, 0, 32, 24).data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+      currentLuminance = sum / (32 * 24);
+      if (currentLuminance < 65) {
+        lightBadge.textContent = `Cahaya: Gelap (${Math.round(currentLuminance)})`;
+        lightBadge.style.borderColor = "#ef4444";
+      } else {
+        lightBadge.textContent = `Cahaya: OK (${Math.round(currentLuminance)})`;
+        lightBadge.style.borderColor = "#10b981";
+      }
+    }
+
     function dist(p1, p2) {
       return Math.hypot(p1.x - p2.x, p1.y - p2.y);
     }
@@ -236,37 +352,118 @@
       return (dist(p2, p6) + dist(p3, p5)) / (2.0 * dist(p1, p4));
     }
 
-    function getHorizontalIrisRatio(landmarks) {
-      const lInner = landmarks[133], lOuter = landmarks[33], lIris = landmarks[LEFT_IRIS];
-      const rInner = landmarks[362], rOuter = landmarks[263], rIris = landmarks[RIGHT_IRIS];
-      const lRatio = (lIris.x - lOuter.x) / (lInner.x - lOuter.x + 1e-6);
-      const rRatio = (rIris.x - rInner.x) / (rOuter.x - rInner.x + 1e-6);
-      return (lRatio + rRatio) / 2;
+    // Estimasi Sudut Kepala (Yaw & Pitch) dari landmark hidung, pipi, dahi, dagu
+    function estimateHeadPose(lm) {
+      const nose = lm[1];
+      const leftCheek = lm[234];
+      const rightCheek = lm[454];
+      const forehead = lm[10];
+      const chin = lm[152];
+
+      const faceWidth = Math.abs(rightCheek.x - leftCheek.x) + 1e-6;
+      const midX = (leftCheek.x + rightCheek.x) / 2;
+      const yawRatio = (nose.x - midX) / faceWidth; // ~0 jika lurus, >0.14 jika menoleh
+
+      const faceHeight = Math.abs(chin.y - forehead.y) + 1e-6;
+      const midY = (forehead.y + chin.y) / 2;
+      const pitchRatio = (nose.y - midY) / faceHeight; // ~0.04 normal, >0.16 jika menunduk
+
+      return { yawRatio, pitchRatio };
+    }
+
+    // Posisi Iris 2-Sumbu (X dan Y) dalam rongga mata
+    function getIris2D(lm) {
+      const lInner = lm[133], lOuter = lm[33], lTop = lm[159], lBot = lm[145], lIris = lm[LEFT_IRIS];
+      const rInner = lm[362], rOuter = lm[263], rTop = lm[386], rBot = lm[374], rIris = lm[RIGHT_IRIS];
+
+      const lx = (lIris.x - lOuter.x) / (lInner.x - lOuter.x + 1e-6);
+      const rx = (rIris.x - rInner.x) / (rOuter.x - rInner.x + 1e-6);
+
+      const ly = (lIris.y - lTop.y) / (lBot.y - lTop.y + 1e-6);
+      const ry = (rIris.y - rTop.y) / (rBot.y - rTop.y + 1e-6);
+
+      return { x: (lx + rx) / 2, y: (ly + ry) / 2 };
+    }
+
+    // Ekstrak skor Blendshape eyeBlinkLeft & eyeBlinkRight
+    function getBlendshapeBlink(blendshapes) {
+      if (!blendshapes || blendshapes.length === 0) return 0;
+      const cats = blendshapes[0].categories;
+      let left = 0, right = 0;
+      for (const c of cats) {
+        if (c.categoryName === "eyeBlinkLeft") left = c.score;
+        if (c.categoryName === "eyeBlinkRight") right = c.score;
+      }
+      return (left + right) / 2;
+    }
+
+    // Korelasi Pearson (untuk mengecek apakah iris sungguh-sungguh mengikuti bola bergerak)
+    function pearsonCorrelation(arrX, arrY) {
+      const n = arrX.length;
+      if (n < 10) return 0;
+      const meanX = arrX.reduce((a, b) => a + b, 0) / n;
+      const meanY = arrY.reduce((a, b) => a + b, 0) / n;
+      let num = 0, denX = 0, denY = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = arrX[i] - meanX;
+        const dy = arrY[i] - meanY;
+        num += dx * dy;
+        denX += dx * dx;
+        denY += dy * dy;
+      }
+      const den = Math.sqrt(denX * denY);
+      return den === 0 ? 0 : num / den;
     }
 
     let lastVideoTime = -1;
+    let frameCounter = 0;
+
     function processVideoFrame() {
       if (video.currentTime !== lastVideoTime && faceLandmarker) {
         lastVideoTime = video.currentTime;
-        const results = faceLandmarker.detectForVideo(video, performance.now());
+        frameCounter++;
+        if (frameCounter % 15 === 0) checkLighting();
 
+        const now = performance.now();
+        const results = faceLandmarker.detectForVideo(video, now);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         if (results.faceLandmarks && results.faceLandmarks.length > 0) {
           const lm = results.faceLandmarks[0];
-          const leftEAR = calculateEAR(lm, LEFT_EYE);
-          const rightEAR = calculateEAR(lm, RIGHT_EYE);
-          const avgEAR = (leftEAR + rightEAR) / 2;
-          const irisRatio = getHorizontalIrisRatio(lm);
+          const avgEAR = (calculateEAR(lm, LEFT_EYE) + calculateEAR(lm, RIGHT_EYE)) / 2;
+          const blendBlink = getBlendshapeBlink(results.faceBlendshapes);
+          const pose = estimateHeadPose(lm);
+          const iris = getIris2D(lm);
 
-          earBadge.textContent = `EAR: ${avgEAR.toFixed(2)}`;
+          const isHeadTilted = Math.abs(pose.yawRatio) > 0.14 || pose.pitchRatio > 0.17 || pose.pitchRatio < -0.12;
+
+          eyeBadge.textContent = `EAR: ${avgEAR.toFixed(2)} | BS: ${(blendBlink * 100).toFixed(0)}%`;
+          poseBadge.textContent = isHeadTilted ? "Kepala: MIRING/TUNDUK" : "Kepala: Lurus";
+          poseBadge.style.borderColor = isHeadTilted ? "#ef4444" : "#10b981";
+
+          if (isHeadTilted && phase !== "IDLE") {
+            liveWarning.textContent = "⚠️ Posisikan wajah lurus menghadap kamera!";
+            liveWarning.style.display = "block";
+          } else if (currentLuminance < 60 && phase !== "IDLE") {
+            liveWarning.textContent = "💡 Cahaya terlalu gelap! Aktifkan Screen Flash.";
+            liveWarning.style.display = "block";
+          } else {
+            liveWarning.style.display = "none";
+          }
+
           drawEyePoints(lm, [...LEFT_EYE, ...RIGHT_EYE]);
 
-          if (isTesting) {
-            updateTestProgress(avgEAR, irisRatio);
+          if (phase === "CALIBRATING") {
+            handleCalibration(now, avgEAR, blendBlink, pose, isHeadTilted);
+          } else if (phase === "TESTING") {
+            handleTesting(now, avgEAR, blendBlink, pose, iris, isHeadTilted);
           }
         } else {
-          earBadge.textContent = "Wajah Tidak Terdeteksi!";
+          eyeBadge.textContent = "Wajah Tidak Terdeteksi";
+          if (phase !== "IDLE") {
+            liveWarning.textContent = "⚠️ Wajah keluar dari bingkai kamera!";
+            liveWarning.style.display = "block";
+          }
         }
       }
       requestAnimationFrame(processVideoFrame);
@@ -282,31 +479,83 @@
       }
     }
 
+    // Tombol Mulai -> Masuk Fase Kalibrasi 2 Detik
     startBtn.addEventListener("click", () => {
-      isTesting = true;
-      testStartTime = performance.now();
+      if (currentLuminance < 50) {
+        document.body.classList.add("low-light-boost");
+        flashToggleBtn.textContent = "💡 Screen Flash: ON (Auto)";
+      }
+
+      phase = "CALIBRATING";
+      phaseStartTime = performance.now();
+      calibSamples = [];
+      resultPanel.style.display = "none";
+      startBtn.style.display = "none";
+      calibCenterDot.style.display = "block";
+      movingTarget.style.display = "none";
+      reactBtn.style.display = "none";
+    });
+
+    function handleCalibration(now, ear, blendBlink, pose, isHeadTilted) {
+      const elapsed = now - phaseStartTime;
+      const rem = Math.max(0, (CALIB_DURATION_MS - elapsed) / 1000);
+      timerBadge.textContent = `Kalibrasi: ${rem.toFixed(1)}s`;
+
+      if (!isHeadTilted && blendBlink < 0.35) {
+        calibSamples.push({ ear, pitch: pose.pitchRatio });
+      }
+
+      if (elapsed >= CALIB_DURATION_MS) {
+        calibCenterDot.style.display = "none";
+        if (calibSamples.length < 8) {
+          phase = "IDLE";
+          startBtn.style.display = "block";
+          alert("Kalibrasi gagal: Pastikan mata terbuka normal dan wajah lurus menghadap kamera.");
+          return;
+        }
+
+        const sortedEar = calibSamples.map(s => s.ear).sort((a, b) => a - b);
+        const medianEar = sortedEar[Math.floor(sortedEar.length / 2)];
+        const avgPitch = calibSamples.reduce((a, b) => a + b.pitch, 0) / calibSamples.length;
+
+        // Cek jika subjek sudah menyipit sejak awal dibandingkan baseline pribadi
+        const saved = getSavedBaseline();
+        const refEar = saved ? Math.max(medianEar, saved.ear) : medianEar;
+
+        if (refEar < 0.19) {
+          phase = "IDLE";
+          startBtn.style.display = "block";
+          alert("Mata terdeteksi terlalu sipit/tertutup saat kalibrasi. Buka mata normal dan ulangi.");
+          return;
+        }
+
+        activeBaseline = { ear: refEar, pitch: avgPitch };
+        startMainTest();
+      }
+    }
+
+    function startMainTest() {
+      phase = "TESTING";
+      phaseStartTime = performance.now();
       frameLogs = [];
       reactionTimes = [];
       stimulusActive = false;
-      // Acak sedikit jadwal munculnya hijau agar tidak mudah dihafal
       stimulusSchedule = [
-        2500 + Math.random() * 1500,
-        6500 + Math.random() * 1500
+        2400 + Math.random() * 1400,
+        6400 + Math.random() * 1400
       ];
       triggeredStimuli = [false, false];
 
-      resultPanel.style.display = "none";
-      startBtn.style.display = "none";
       reactBtn.style.display = "block";
       reactBtn.classList.remove("ready");
       reactBtn.textContent = "TEKAN SAAT BOLA HIJAU!";
       movingTarget.style.display = "block";
       movingTarget.classList.remove("stimulus-green");
-    });
+    }
 
     function handleReaction(e) {
       if (e) e.preventDefault();
-      if (!isTesting) return;
+      if (phase !== "TESTING") return;
       if (stimulusActive) {
         const rt = performance.now() - stimulusShownAt;
         reactionTimes.push(rt);
@@ -315,25 +564,24 @@
         reactBtn.classList.remove("ready");
         reactBtn.textContent = `TERTANGKAP! (${Math.round(rt)} ms)`;
         setTimeout(() => {
-          if (isTesting && !stimulusActive) reactBtn.textContent = "TEKAN SAAT BOLA HIJAU!";
-        }, 700);
+          if (phase === "TESTING" && !stimulusActive) reactBtn.textContent = "TEKAN SAAT BOLA HIJAU!";
+        }, 650);
       } else {
-        reactionTimes.push(800);
+        reactionTimes.push(850); // Penalti salah pencet dini
       }
     }
 
     reactBtn.addEventListener("pointerdown", handleReaction);
     movingTarget.addEventListener("pointerdown", handleReaction);
 
-    function updateTestProgress(ear, irisRatio) {
-      const now = performance.now();
-      const elapsed = now - testStartTime;
+    function handleTesting(now, ear, blendBlink, pose, iris, isHeadTilted) {
+      const elapsed = now - phaseStartTime;
       const remaining = Math.max(0, (TEST_DURATION_MS - elapsed) / 1000);
-      timerBadge.textContent = `Sisa Waktu: ${remaining.toFixed(1)}s`;
+      timerBadge.textContent = `Tes: ${remaining.toFixed(1)}s`;
 
       const t = elapsed / 1000;
-      const targetX = 50 + 35 * Math.sin(t * 1.6);
-      const targetY = 50 + 25 * Math.sin(t * 2.4);
+      const targetX = 50 + 36 * Math.sin(t * 1.55);
+      const targetY = 50 + 26 * Math.sin(t * 2.3);
       movingTarget.style.left = `${targetX}%`;
       movingTarget.style.top = `${targetY}%`;
 
@@ -348,11 +596,20 @@
         }
       });
 
+      // Deteksi Head Nodding (kepala terjatuh menunduk tajam dari baseline kalibrasi)
+      const pitchDrop = pose.pitchRatio - activeBaseline.pitch;
+      const isHeadNodding = pitchDrop > 0.13;
+
       frameLogs.push({
         time: now,
         ear: ear,
+        blendBlink: blendBlink,
         targetX: targetX,
-        irisRatio: irisRatio
+        targetY: targetY,
+        irisX: iris.x,
+        irisY: iris.y,
+        isHeadTilted: isHeadTilted,
+        isHeadNodding: isHeadNodding
       });
 
       if (elapsed >= TEST_DURATION_MS) {
@@ -361,32 +618,41 @@
     }
 
     function finishTest() {
-      isTesting = false;
+      phase = "IDLE";
       movingTarget.style.display = "none";
       reactBtn.style.display = "none";
+      liveWarning.style.display = "none";
       startBtn.style.display = "block";
       startBtn.textContent = "ULANGI TES FATIGUE";
-      timerBadge.textContent = "Selesai (10.0s)";
+      timerBadge.textContent = "Selesai";
 
-      if (frameLogs.length < 15) {
-        alert("Data kamera tidak cukup. Pastikan wajah terlihat jelas di dalam bingkai.");
+      if (frameLogs.length < 20) {
+        alert("Data video tidak mencukupi. Ulangi tes dengan wajah stabil di depan kamera.");
         return;
       }
 
-      const initialFrames = frameLogs.slice(0, 15).map(f => f.ear).sort((a, b) => b - a);
-      const baselineEAR = initialFrames[Math.floor(initialFrames.length / 2)];
-      const earThreshold = Math.min(0.22, Math.max(0.16, baselineEAR * 0.75));
+      const earThreshold = Math.min(0.23, Math.max(0.16, activeBaseline.ear * 0.74));
 
       let closedFrames = 0;
       let maxClosedDurationMs = 0;
       let currentCloseStart = null;
       let blinkCount = 0;
-      let gazeMatchCount = 0;
+      let nodFrames = 0;
+
+      const targetXSeries = [];
+      const irisXSeries = [];
 
       for (let i = 0; i < frameLogs.length; i++) {
         const f = frameLogs[i];
 
-        if (f.ear < earThreshold) {
+        // Fusion 60% Blendshape 3D + 40% EAR 2D untuk akurasi penutupan mata
+        const earClosedScore = f.ear < earThreshold ? 1.0 : Math.max(0, (activeBaseline.ear - f.ear) / (activeBaseline.ear - earThreshold + 1e-6));
+        const fusedClosure = 0.6 * f.blendBlink + 0.4 * Math.min(1, earClosedScore);
+
+        // Hanya hitung penutupan mata jika kepala tidak sedang menoleh ekstrem
+        const isEyeClosed = fusedClosure >= 0.58 && !f.isHeadTilted;
+
+        if (isEyeClosed) {
           closedFrames++;
           if (currentCloseStart === null) currentCloseStart = f.time;
           const dur = f.time - currentCloseStart;
@@ -394,51 +660,76 @@
         } else {
           if (currentCloseStart !== null) {
             const dur = f.time - currentCloseStart;
-            if (dur >= 80 && dur <= 400) blinkCount++;
+            if (dur >= 70 && dur <= 400) blinkCount++;
             currentCloseStart = null;
           }
         }
 
-        const targetRight = f.targetX > 55;
-        const targetLeft = f.targetX < 45;
-        if ((targetRight && f.irisRatio < 0.52) || (targetLeft && f.irisRatio > 0.48) || (!targetRight && !targetLeft)) {
-          gazeMatchCount++;
+        if (f.isHeadNodding) nodFrames++;
+
+        // Kumpulkan seri untuk korelasi fokus mata saat mata terbuka
+        if (!isEyeClosed && !f.isHeadTilted) {
+          targetXSeries.push(f.targetX);
+          // Karena video di-mirror, arah gerakan iris berlawanan tanda dengan targetX
+          irisXSeries.push(-f.irisX);
         }
       }
 
       const perclos = (closedFrames / frameLogs.length) * 100;
       const maxClosureSec = maxClosedDurationMs / 1000;
-      const gazeAccuracy = (gazeMatchCount / frameLogs.length) * 100;
+      const nodPercent = (nodFrames / frameLogs.length) * 100;
+
+      // Korelasi Pearson antara lintasan bola X dan gerakan iris X (0 - 100%)
+      const rawCorr = pearsonCorrelation(targetXSeries, irisXSeries);
+      const gazeCorrelationPct = Math.max(0, Math.min(100, Math.round(rawCorr * 100)));
+
       const avgReaction = reactionTimes.length > 0
         ? reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length
         : 9999;
 
+      // Bandingkan dengan personal baseline jika ada
+      const savedBase = getSavedBaseline();
+      const rtSlowdownRatio = savedBase ? avgReaction / savedBase.rt : 1.0;
+
+      // Sistem Skoring Akurasi Tinggi
       let status = "FIT";
-      let reason = "Kondisi mata segar, fokus terjaga, dan respons kognitif cepat.";
+      let reason = "Mata segar, pelacakan fokus akurat, postur stabil, dan waktu reaksi cepat.";
       let fatigueScore = 0;
 
-      if (maxClosureSec >= 1.5) {
+      if (maxClosureSec >= 1.4) {
         status = "UNFIT";
-        reason = `Terdeteksi indikasi microsleep (mata tertutup ${maxClosureSec.toFixed(2)} detik).`;
+        reason = `Terdeteksi microsleep (mata tertutup terus-menerus ${maxClosureSec.toFixed(2)} detik).`;
+      } else if (nodPercent > 25) {
+        status = "UNFIT";
+        reason = "Terdeteksi kepala mengangguk jatuh (Head Nodding) indikasi kantuk berat.";
       } else if (reactionTimes.length === 0) {
         status = "UNFIT";
-        reason = "Gagal merespons stimulus tombol hijau sama sekali (Lapse).";
+        reason = "Gagal merespons stimulus tombol hijau sama sekali (Cognitive Lapse).";
       } else {
-        if (perclos > 25) fatigueScore += 40;
-        else if (perclos > 15) fatigueScore += 20;
+        // 1. Bobot PERCLOS (Maks 35)
+        if (perclos > 22) fatigueScore += 35;
+        else if (perclos > 12) fatigueScore += 18;
 
-        if (avgReaction > 600) fatigueScore += 35;
-        else if (avgReaction > 480) fatigueScore += 15;
+        // 2. Bobot Reaksi Kognitif & Degradasi dari Baseline (Maks 35)
+        if (avgReaction > 580 || rtSlowdownRatio > 1.35) fatigueScore += 35;
+        else if (avgReaction > 460 || rtSlowdownRatio > 1.20) fatigueScore += 18;
 
-        if (gazeAccuracy < 60) fatigueScore += 25;
+        // 3. Bobot Smooth Pursuit / Korelasi Iris (Anti-Masking) (Maks 25)
+        if (gazeCorrelationPct < 45) fatigueScore += 25;
+        else if (gazeCorrelationPct < 65) fatigueScore += 12;
+
+        // 4. Anomali kedipan (melotot paksa = 0 kedipan, atau berat = >7 kedipan)
         if (blinkCount === 0 || blinkCount > 7) fatigueScore += 10;
 
         if (fatigueScore >= 50) {
           status = "UNFIT";
-          reason = "Kombinasi kelelahan mata (PERCLOS) dan penurunan respons kognitif.";
+          reason = "Terdeteksi kelelahan mata & perlambatan koordinasi visuomotor yang signifikan.";
         } else if (fatigueScore >= 30) {
           status = "WARNING";
-          reason = "Gejala kelelahan ringan / fokus mulai menurun. Disarankan istirahat singkat.";
+          reason = "Gejala kelelahan ringan / fokus mulai menurun. Disarankan istirahat 10-15 menit.";
+        } else {
+          // Simpan sebagai personal baseline jika kondisi dinyatakan FIT optimal
+          savePersonalBaseline(activeBaseline.ear, avgReaction);
         }
       }
 
@@ -447,10 +738,10 @@
       banner.textContent = status === "WARNING" ? "WARNING (PENGAWASAN)" : status;
 
       document.getElementById("statusReason").textContent = reason;
-      document.getElementById("resPerclos").textContent = `${perclos.toFixed(1)}% (Thresh: ${earThreshold.toFixed(2)})`;
+      document.getElementById("resPerclos").textContent = `${perclos.toFixed(1)}% (Base EAR: ${activeBaseline.ear.toFixed(2)})`;
       document.getElementById("resReaction").textContent = avgReaction === 9999 ? "Gagal" : `${Math.round(avgReaction)} ms (${reactionTimes.length}/2)`;
-      document.getElementById("resMaxClosure").textContent = `${maxClosureSec.toFixed(2)} detik`;
-      document.getElementById("resGazeBlink").textContent = `${Math.round(gazeAccuracy)}% | ${blinkCount} kedipan`;
+      document.getElementById("resClosureNod").textContent = `${maxClosureSec.toFixed(2)}s | Nod: ${Math.round(nodPercent)}%`;
+      document.getElementById("resGazeBlink").textContent = `Fokus ${gazeCorrelationPct}% | ${blinkCount} kedipan`;
       resultPanel.style.display = "block";
     }
 
