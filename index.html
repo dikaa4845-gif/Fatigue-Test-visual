@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fatigue & Cognitive Fit-to-Work Test (10s)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; padding: 14px;
+    }
+
+    h1 { font-size: 1.25rem; margin: 0 0 4px; text-align: center; }
+    p.subtitle { font-size: 0.85rem; color: var(--muted); margin: 0 0 14px; text-align: center; max-width: 600px; line-height: 1.4; }
+
+    .container {
+      width: 100%; max-width: 720px; background: var(--card);
+      border-radius: 16px; padding: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+
+    .stage {
+      position: relative; width: 100%; aspect-ratio: 4 / 3;
+      background: #020617; border-radius: 12px; overflow: hidden;
+      border: 2px solid #334155; user-select: none; touch-action: manipulation;
+    }
+
+    video, canvas {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      object-fit: cover; transform: scaleX(-1);
+    }
+
+    .hud-top {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 10; pointer-events: none; gap: 8px;
+    }
+
+    .badge {
+      background: rgba(15, 23, 42, 0.85); padding: 6px 12px;
+      border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+      border: 1px solid #334155; backdrop-filter: blur(4px);
+    }
+
+    #movingTarget {
+      position: absolute; width: 48px; height: 48px; border-radius: 50%;
+      background: var(--primary); border: 4px solid #fff;
+      box-shadow: 0 0 22px rgba(59, 130, 246, 0.95);
+      transform: translate(-50%, -50%);
+      top: 50%; left: 50%; z-index: 15; display: none;
+      cursor: pointer;
+      transition: background-color 0.08s ease, transform 0.08s ease;
+    }
+
+    #movingTarget.stimulus-green {
+      background: var(--success);
+      box-shadow: 0 0 32px rgba(16, 185, 129, 1);
+      transform: translate(-50%, -50%) scale(1.28);
+    }
+
+    .controls {
+      margin-top: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+
+    button {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+      transition: opacity 0.2s, transform 0.08s;
+      touch-action: manipulation;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    #startBtn { background: var(--primary); color: #fff; }
+    #reactBtn {
+      background: #334155; color: #fff; font-size: 1.15rem;
+      padding: 20px; display: none; border: 2px solid #475569;
+    }
+    #reactBtn.ready { background: var(--success); border-color: #a7f3d0; }
+
+    #resultPanel {
+      display: none; margin-top: 14px; padding: 14px;
+      border-radius: 12px; background: #0f172a; border: 1px solid #334155;
+    }
+    .status-banner {
+      font-size: 1.25rem; font-weight: 800; text-align: center;
+      padding: 10px; border-radius: 8px; margin-bottom: 10px;
+    }
+    .status-FIT { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .status-WARNING { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+    .status-UNFIT { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .metric-box {
+      background: var(--card); padding: 10px; border-radius: 8px;
+    }
+    .metric-label { font-size: 0.72rem; color: var(--muted); }
+    .metric-val { font-size: 1.02rem; font-weight: 700; margin-top: 3px; }
+  </style>
+</head>
+<body>
+
+  <h1>Fatigue & Vigilance Test (10 Detik)</h1>
+  <p class="subtitle">Ikuti bola biru dengan pandangan mata Anda. Segera tekan tombol <b>TANGKAP / KLIK</b> begitu bola berubah menjadi <b>HIJAU</b>!</p>
+
+  <div class="container">
+    <div class="stage" id="stage">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="overlay"></canvas>
+
+      <div class="hud-top">
+        <div class="badge" id="earBadge">EAR: --</div>
+        <div class="badge" id="timerBadge">Sisa Waktu: 10.0s</div>
+      </div>
+
+      <div id="movingTarget"></div>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn" disabled>Memuat Model AI MediaPipe...</button>
+      <button id="reactBtn">TEKAN SAAT BOLA HIJAU!</button>
+    </div>
+
+    <div id="resultPanel">
+      <div id="statusBanner" class="status-banner">STATUS</div>
+      <p id="statusReason" style="text-align:center; font-size:0.88rem; color:#cbd5e1; margin:0 0 12px;"></p>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">PERCLOS (Mata Tertutup)</div>
+          <div class="metric-val" id="resPerclos">-</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Rata-rata Waktu Reaksi</div>
+          <div class="metric-val" id="resReaction">-</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Durasi Tutup Terlama</div>
+          <div class="metric-val" id="resMaxClosure">-</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Fokus Mata & Kedipan</div>
+          <div class="metric-val" id="resGazeBlink">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("overlay");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("startBtn");
+    const reactBtn = document.getElementById("reactBtn");
+    const movingTarget = document.getElementById("movingTarget");
+    const earBadge = document.getElementById("earBadge");
+    const timerBadge = document.getElementById("timerBadge");
+    const resultPanel = document.getElementById("resultPanel");
+
+    let faceLandmarker;
+    let isTesting = false;
+    let testStartTime = 0;
+    const TEST_DURATION_MS = 10000;
+
+    const LEFT_EYE = [33, 160, 158, 133, 153, 144];
+    const RIGHT_EYE = [362, 385, 387, 263, 373, 380];
+    const LEFT_IRIS = 468;
+    const RIGHT_IRIS = 473;
+
+    let frameLogs = [];
+    let reactionTimes = [];
+    let stimulusActive = false;
+    let stimulusShownAt = 0;
+    let stimulusSchedule = [3200, 7200];
+    let triggeredStimuli = [false, false];
+
+    async function initMediaPipe() {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU"
+          },
+          outputFaceBlendshapes: false,
+          runningMode: "VIDEO",
+          numFaces: 1
+        });
+        await startCamera();
+        startBtn.disabled = false;
+        startBtn.textContent = "MULAI TES FATIGUE (10 DETIK)";
+      } catch (err) {
+        startBtn.textContent = "Gagal Memuat Kamera / AI: " + err.message;
+      }
+    }
+
+    async function startCamera() {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
+      });
+      video.srcObject = stream;
+      return new Promise((resolve) => {
+        video.onloadedmetadata = () => {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          requestAnimationFrame(processVideoFrame);
+          resolve();
+        };
+      });
+    }
+
+    function dist(p1, p2) {
+      return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    }
+
+    function calculateEAR(landmarks, idx) {
+      const p1 = landmarks[idx[0]], p2 = landmarks[idx[1]], p3 = landmarks[idx[2]];
+      const p4 = landmarks[idx[3]], p5 = landmarks[idx[4]], p6 = landmarks[idx[5]];
+      return (dist(p2, p6) + dist(p3, p5)) / (2.0 * dist(p1, p4));
+    }
+
+    function getHorizontalIrisRatio(landmarks) {
+      const lInner = landmarks[133], lOuter = landmarks[33], lIris = landmarks[LEFT_IRIS];
+      const rInner = landmarks[362], rOuter = landmarks[263], rIris = landmarks[RIGHT_IRIS];
+      const lRatio = (lIris.x - lOuter.x) / (lInner.x - lOuter.x + 1e-6);
+      const rRatio = (rIris.x - rInner.x) / (rOuter.x - rInner.x + 1e-6);
+      return (lRatio + rRatio) / 2;
+    }
+
+    let lastVideoTime = -1;
+    function processVideoFrame() {
+      if (video.currentTime !== lastVideoTime && faceLandmarker) {
+        lastVideoTime = video.currentTime;
+        const results = faceLandmarker.detectForVideo(video, performance.now());
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (results.faceLandmarks && results.faceLandmarks.length > 0) {
+          const lm = results.faceLandmarks[0];
+          const leftEAR = calculateEAR(lm, LEFT_EYE);
+          const rightEAR = calculateEAR(lm, RIGHT_EYE);
+          const avgEAR = (leftEAR + rightEAR) / 2;
+          const irisRatio = getHorizontalIrisRatio(lm);
+
+          earBadge.textContent = `EAR: ${avgEAR.toFixed(2)}`;
+          drawEyePoints(lm, [...LEFT_EYE, ...RIGHT_EYE]);
+
+          if (isTesting) {
+            updateTestProgress(avgEAR, irisRatio);
+          }
+        } else {
+          earBadge.textContent = "Wajah Tidak Terdeteksi!";
+        }
+      }
+      requestAnimationFrame(processVideoFrame);
+    }
+
+    function drawEyePoints(landmarks, indices) {
+      ctx.fillStyle = "#38bdf8";
+      for (const i of indices) {
+        const pt = landmarks[i];
+        ctx.beginPath();
+        ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 2.2, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+
+    startBtn.addEventListener("click", () => {
+      isTesting = true;
+      testStartTime = performance.now();
+      frameLogs = [];
+      reactionTimes = [];
+      stimulusActive = false;
+      // Acak sedikit jadwal munculnya hijau agar tidak mudah dihafal
+      stimulusSchedule = [
+        2500 + Math.random() * 1500,
+        6500 + Math.random() * 1500
+      ];
+      triggeredStimuli = [false, false];
+
+      resultPanel.style.display = "none";
+      startBtn.style.display = "none";
+      reactBtn.style.display = "block";
+      reactBtn.classList.remove("ready");
+      reactBtn.textContent = "TEKAN SAAT BOLA HIJAU!";
+      movingTarget.style.display = "block";
+      movingTarget.classList.remove("stimulus-green");
+    });
+
+    function handleReaction(e) {
+      if (e) e.preventDefault();
+      if (!isTesting) return;
+      if (stimulusActive) {
+        const rt = performance.now() - stimulusShownAt;
+        reactionTimes.push(rt);
+        stimulusActive = false;
+        movingTarget.classList.remove("stimulus-green");
+        reactBtn.classList.remove("ready");
+        reactBtn.textContent = `TERTANGKAP! (${Math.round(rt)} ms)`;
+        setTimeout(() => {
+          if (isTesting && !stimulusActive) reactBtn.textContent = "TEKAN SAAT BOLA HIJAU!";
+        }, 700);
+      } else {
+        reactionTimes.push(800);
+      }
+    }
+
+    reactBtn.addEventListener("pointerdown", handleReaction);
+    movingTarget.addEventListener("pointerdown", handleReaction);
+
+    function updateTestProgress(ear, irisRatio) {
+      const now = performance.now();
+      const elapsed = now - testStartTime;
+      const remaining = Math.max(0, (TEST_DURATION_MS - elapsed) / 1000);
+      timerBadge.textContent = `Sisa Waktu: ${remaining.toFixed(1)}s`;
+
+      const t = elapsed / 1000;
+      const targetX = 50 + 35 * Math.sin(t * 1.6);
+      const targetY = 50 + 25 * Math.sin(t * 2.4);
+      movingTarget.style.left = `${targetX}%`;
+      movingTarget.style.top = `${targetY}%`;
+
+      stimulusSchedule.forEach((schedTime, idx) => {
+        if (!triggeredStimuli[idx] && elapsed >= schedTime) {
+          triggeredStimuli[idx] = true;
+          stimulusActive = true;
+          stimulusShownAt = now;
+          movingTarget.classList.add("stimulus-green");
+          reactBtn.classList.add("ready");
+          reactBtn.textContent = "KLIK SEKARANG!";
+        }
+      });
+
+      frameLogs.push({
+        time: now,
+        ear: ear,
+        targetX: targetX,
+        irisRatio: irisRatio
+      });
+
+      if (elapsed >= TEST_DURATION_MS) {
+        finishTest();
+      }
+    }
+
+    function finishTest() {
+      isTesting = false;
+      movingTarget.style.display = "none";
+      reactBtn.style.display = "none";
+      startBtn.style.display = "block";
+      startBtn.textContent = "ULANGI TES FATIGUE";
+      timerBadge.textContent = "Selesai (10.0s)";
+
+      if (frameLogs.length < 15) {
+        alert("Data kamera tidak cukup. Pastikan wajah terlihat jelas di dalam bingkai.");
+        return;
+      }
+
+      const initialFrames = frameLogs.slice(0, 15).map(f => f.ear).sort((a, b) => b - a);
+      const baselineEAR = initialFrames[Math.floor(initialFrames.length / 2)];
+      const earThreshold = Math.min(0.22, Math.max(0.16, baselineEAR * 0.75));
+
+      let closedFrames = 0;
+      let maxClosedDurationMs = 0;
+      let currentCloseStart = null;
+      let blinkCount = 0;
+      let gazeMatchCount = 0;
+
+      for (let i = 0; i < frameLogs.length; i++) {
+        const f = frameLogs[i];
+
+        if (f.ear < earThreshold) {
+          closedFrames++;
+          if (currentCloseStart === null) currentCloseStart = f.time;
+          const dur = f.time - currentCloseStart;
+          if (dur > maxClosedDurationMs) maxClosedDurationMs = dur;
+        } else {
+          if (currentCloseStart !== null) {
+            const dur = f.time - currentCloseStart;
+            if (dur >= 80 && dur <= 400) blinkCount++;
+            currentCloseStart = null;
+          }
+        }
+
+        const targetRight = f.targetX > 55;
+        const targetLeft = f.targetX < 45;
+        if ((targetRight && f.irisRatio < 0.52) || (targetLeft && f.irisRatio > 0.48) || (!targetRight && !targetLeft)) {
+          gazeMatchCount++;
+        }
+      }
+
+      const perclos = (closedFrames / frameLogs.length) * 100;
+      const maxClosureSec = maxClosedDurationMs / 1000;
+      const gazeAccuracy = (gazeMatchCount / frameLogs.length) * 100;
+      const avgReaction = reactionTimes.length > 0
+        ? reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length
+        : 9999;
+
+      let status = "FIT";
+      let reason = "Kondisi mata segar, fokus terjaga, dan respons kognitif cepat.";
+      let fatigueScore = 0;
+
+      if (maxClosureSec >= 1.5) {
+        status = "UNFIT";
+        reason = `Terdeteksi indikasi microsleep (mata tertutup ${maxClosureSec.toFixed(2)} detik).`;
+      } else if (reactionTimes.length === 0) {
+        status = "UNFIT";
+        reason = "Gagal merespons stimulus tombol hijau sama sekali (Lapse).";
+      } else {
+        if (perclos > 25) fatigueScore += 40;
+        else if (perclos > 15) fatigueScore += 20;
+
+        if (avgReaction > 600) fatigueScore += 35;
+        else if (avgReaction > 480) fatigueScore += 15;
+
+        if (gazeAccuracy < 60) fatigueScore += 25;
+        if (blinkCount === 0 || blinkCount > 7) fatigueScore += 10;
+
+        if (fatigueScore >= 50) {
+          status = "UNFIT";
+          reason = "Kombinasi kelelahan mata (PERCLOS) dan penurunan respons kognitif.";
+        } else if (fatigueScore >= 30) {
+          status = "WARNING";
+          reason = "Gejala kelelahan ringan / fokus mulai menurun. Disarankan istirahat singkat.";
+        }
+      }
+
+      const banner = document.getElementById("statusBanner");
+      banner.className = `status-banner status-${status}`;
+      banner.textContent = status === "WARNING" ? "WARNING (PENGAWASAN)" : status;
+
+      document.getElementById("statusReason").textContent = reason;
+      document.getElementById("resPerclos").textContent = `${perclos.toFixed(1)}% (Thresh: ${earThreshold.toFixed(2)})`;
+      document.getElementById("resReaction").textContent = avgReaction === 9999 ? "Gagal" : `${Math.round(avgReaction)} ms (${reactionTimes.length}/2)`;
+      document.getElementById("resMaxClosure").textContent = `${maxClosureSec.toFixed(2)} detik`;
+      document.getElementById("resGazeBlink").textContent = `${Math.round(gazeAccuracy)}% | ${blinkCount} kedipan`;
+      resultPanel.style.display = "block";
+    }
+
+    initMediaPipe();
+  </script>
+</body>
+</html>
