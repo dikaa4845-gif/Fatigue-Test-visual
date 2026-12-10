@@ -40,7 +40,6 @@
       border-radius: 16px; padding: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
     }
 
-    /* Navigasi Tab */
     .tabs {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
       background: var(--surface); padding: 5px; border-radius: 12px;
@@ -59,7 +58,6 @@
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* Selector Pasien Aktif */
     .patient-bar {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
@@ -89,7 +87,6 @@
       justify-content: space-between; flex-wrap: wrap; gap: 6px;
     }
 
-    /* Kamera & Stage */
     .stage {
       position: relative; width: 100%; aspect-ratio: 4 / 3;
       background: #020617; border-radius: 12px; overflow: hidden;
@@ -166,7 +163,6 @@
     }
     #reactBtn.ready { background: var(--success); border-color: #a7f3d0; }
 
-    /* Hasil Tes */
     #resultPanel {
       display: none; margin-top: 14px; padding: 14px;
       border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
@@ -188,7 +184,6 @@
     .metric-label { font-size: 0.72rem; color: var(--muted); }
     .metric-val { font-size: 0.96rem; font-weight: 700; margin-top: 3px; }
 
-    /* Form & Tabel Daftar Pasien */
     .form-card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 12px; padding: 12px; margin-bottom: 14px;
@@ -230,7 +225,6 @@
   <p class="subtitle">Sistem Pemeriksaan Kelelahan Mata & Kognitif Berbasis AI dengan Manajemen Data Peserta</p>
 
   <div class="container">
-    <!-- NAVIGASI TAB -->
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="tabTest">🎥 Pemeriksaan</button>
       <button type="button" class="tab-btn" data-tab="tabPatients">👥 Daftar Pasien (<span id="patientCountBadge">0</span>)</button>
@@ -239,7 +233,6 @@
 
     <!-- TAB 1: PEMERIKSAAN -->
     <div id="tabTest" class="tab-content active">
-      <!-- Bar Pilih Pasien -->
       <div class="patient-bar">
         <div class="patient-bar-row">
           <select id="activePatientSelect">
@@ -252,7 +245,6 @@
         </div>
       </div>
 
-      <!-- Layar Kamera -->
       <div class="stage" id="stage">
         <video id="webcam" autoplay playsinline muted></video>
         <canvas id="overlay"></canvas>
@@ -271,7 +263,7 @@
 
       <div class="toolbar">
         <button type="button" class="btn-inline" id="flashToggleBtn">💡 Screen Flash: OFF</button>
-        <span style="font-size:0.75rem; color:var(--muted);">Tatap titik kuning 2s → Ikuti bola biru 10s</span>
+        <span id="modelSourceBadge" style="font-size:0.74rem; color:var(--muted);">Memuat AI...</span>
       </div>
 
       <div class="controls">
@@ -279,7 +271,6 @@
         <button type="button" class="main-btn" id="reactBtn">TEKAN SAAT BOLA HIJAU!</button>
       </div>
 
-      <!-- Panel Hasil -->
       <div id="resultPanel">
         <div id="statusBanner" class="status-banner">STATUS</div>
         <p id="statusReason" style="text-align:center; font-size:0.85rem; color:#cbd5e1; margin:0 0 12px;"></p>
@@ -365,11 +356,33 @@
   <canvas id="lumaCanvas" width="32" height="24" style="display:none;"></canvas>
 
   <script type="module">
-    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+    async function loadMediaPipeEngine() {
+      const localBundle = "./mediapipe/vision_bundle.mjs";
+      const cdnBundle = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+      try {
+        const res = await fetch(localBundle, { method: "HEAD" });
+        if (res.ok) {
+          const mod = await import(localBundle);
+          return {
+            FaceLandmarker: mod.FaceLandmarker,
+            FilesetResolver: mod.FilesetResolver,
+            wasmPath: "./mediapipe/wasm",
+            modelPath: "./mediapipe/face_landmarker.task",
+            sourceLabel: "📦 Mode Offline Lokal"
+          };
+        }
+      } catch (e) {}
 
-    // ==========================================
-    // 1. MANAJEMEN DATA PASIEN & RIWAYAT (LOCALSTORAGE)
-    // ==========================================
+      const mod = await import(cdnBundle);
+      return {
+        FaceLandmarker: mod.FaceLandmarker,
+        FilesetResolver: mod.FilesetResolver,
+        wasmPath: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
+        modelPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        sourceLabel: "🌐 Mode Online CDN"
+      };
+    }
+
     const STORAGE_PATIENTS = "fatigue_patients_db_v1";
     const STORAGE_HISTORY = "fatigue_history_db_v1";
 
@@ -388,7 +401,6 @@
       document.getElementById("historyCountBadge").textContent = historyLogs.length;
     }
 
-    // Navigasi Tab
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -403,7 +415,6 @@
       document.getElementById("inName").focus();
     });
 
-    // Tambah Pasien Baru
     document.getElementById("savePatientBtn").addEventListener("click", () => {
       const name = document.getElementById("inName").value.trim();
       const code = document.getElementById("inCode").value.trim() || "-";
@@ -499,8 +510,8 @@
             <td>${baseStr}</td>
             <td style="white-space:nowrap;">
               <button type="button" class="btn-inline primary" onclick="selectForTest('${p.id}')">Tes</button>
-              <button type="button" class="btn-inline" onclick="resetPatientBase('${p.id}')" title="Reset Baseline">Reset</button>
-              <button type="button" class="btn-inline danger" onclick="deletePatient('${p.id}')" title="Hapus">Hapus</button>
+              <button type="button" class="btn-inline" onclick="resetPatientBase('${p.id}')">Reset</button>
+              <button type="button" class="btn-inline danger" onclick="deletePatient('${p.id}')">Hapus</button>
             </td>
           </tr>
         `;
@@ -577,7 +588,6 @@
       }
     });
 
-    // Export CSV untuk Excel
     document.getElementById("exportCsvBtn").addEventListener("click", () => {
       if (historyLogs.length === 0) {
         alert("Belum ada data riwayat untuk diekspor.");
@@ -598,20 +608,18 @@
         h.blinks,
         `"${h.reason}"`
       ]);
-      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("
-");
-      const encodedUri = encodeURI(csvContent);
+      const csvStr = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csvStr], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.setAttribute("href", encodedUri);
-      link.setAttribute("download", `Laporan_Fatigue_Test_${new Date().toISOString().slice(0,10)}.csv`);
+      link.href = url;
+      link.download = `Laporan_Fatigue_Test_${new Date().toISOString().slice(0,10)}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     });
 
-    // ==========================================
-    // 2. ENGINE AI MEDIAPIPE & LOGIKA FATIGUE TEST
-    // ==========================================
     const video = document.getElementById("webcam");
     const canvas = document.getElementById("overlay");
     const ctx = canvas.getContext("2d");
@@ -661,12 +669,13 @@
 
     async function initMediaPipe() {
       try {
-        const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-        );
-        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+        const engine = await loadMediaPipeEngine();
+        document.getElementById("modelSourceBadge").textContent = engine.sourceLabel;
+
+        const vision = await engine.FilesetResolver.forVisionTasks(engine.wasmPath);
+        faceLandmarker = await engine.FaceLandmarker.createFromOptions(vision, {
           baseOptions: {
-            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            modelAssetPath: engine.modelPath,
             delegate: "GPU"
           },
           outputFaceBlendshapes: true,
@@ -845,7 +854,6 @@
       }
     }
 
-    // Mulai Tes -> Validasi Pasien Terpilih
     startBtn.addEventListener("click", () => {
       if (!selectedPatientId) {
         alert("Silakan pilih nama pasien/peserta terlebih dahulu atau klik '+ Pasien Baru'.");
@@ -1092,7 +1100,6 @@
           status = "WARNING";
           reason = "Gejala kelelahan ringan / fokus mulai menurun. Disarankan istirahat 10-15 menit.";
         } else if (currentPatient) {
-          // Simpan/update baseline khusus milik pasien ini
           if (!currentPatient.baselineEar) {
             currentPatient.baselineEar = activeBaseline.ear;
             currentPatient.baselineRt = avgReaction;
@@ -1105,7 +1112,6 @@
         }
       }
 
-      // Simpan ke Riwayat Pemeriksaan
       if (currentPatient) {
         const nowStr = new Date().toLocaleString("id-ID", {
           day: "2-digit", month: "2-digit", year: "numeric",
@@ -1145,7 +1151,6 @@
       resultPanel.style.display = "block";
     }
 
-    // Inisialisasi Awal
     updateBadges();
     renderPatientDropdown();
     renderPatientTable();
